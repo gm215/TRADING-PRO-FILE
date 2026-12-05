@@ -3226,6 +3226,12 @@ service cloud.firestore {
     readInvoiceForm();
     var r = invRec(); if (!r) return;
     if (r.invOnly && invDraft.isNew && !invDraft.buyer && !invDraft.items.some(function (x) { return x.name || x.price; })) return;
+    // Duplicate guard: an invoice number must be unique within its type (tax or plain).
+    if (invDraft.no) {
+      var invKind = invDraft.type === 'plain' ? 'plain' : 'tax';
+      var dupInv = (state.ship || []).some(function (x) { return x.id !== r.id && x.inv && String(x.inv.no) === String(invDraft.no) && (x.inv.type === 'plain' ? 'plain' : 'tax') === invKind; });
+      if (dupInv) { toast(chooseText('رقم الفاتورة ' + invDraft.no + ' مستخدم من قبل. غيّره قبل الحفظ', 'Invoice no. ' + invDraft.no + ' is already used. Change it before saving')); return; }
+    }
     var r2 = clone(r);
     r2.inv = Object.assign({}, r.inv || {}, { no: invDraft.no, date: invDraft.date, origin: invDraft.origin, buyer: invDraft.buyer, phone: invDraft.phone, trn: invDraft.trn, addr: invDraft.addr, remark: invDraft.remark, type: invDraft.type === 'plain' ? 'plain' : 'tax', ts: invDraft.ts || '' });
     r2.taxMode = invDraft.tax; r2.vatRate = num(invDraft.vat);
