@@ -1221,7 +1221,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-11-16 · build 84</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-13 · build 85</p>
       </section>
     </div>
   </div>
@@ -6719,7 +6719,7 @@ service cloud.firestore {
     return tessP;
   }
   function dataToBytes(d) { var bin = atob(d.split(',')[1]), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
-  async function pdfDoc(dataUrl) { await loadPdfJs(); return window.pdfjsLib.getDocument({ data: dataToBytes(dataUrl) }).promise; }
+  async function pdfDoc(dataUrl) { await loadPdfJs(); return window.pdfjsLib.getDocument({ data: dataToBytes(dataUrl), isEvalSupported: false }).promise; }
   async function pdfText(dataUrl) {
     ocrStatus('قراءة نص الـ PDF…');
     var doc = await withTimeout(pdfDoc(dataUrl), 30000, 'فتح الـ PDF'), out = [];
@@ -6866,7 +6866,7 @@ service cloud.firestore {
     var buf = await f.arrayBuffer(), orig = await new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(f); });
     var marker = pdfMarker(orig);
     await withTimeout(loadPdfJs(), 60000, 'تحميل أداة الـ PDF'); await withTimeout(ensureLibs(), 60000, 'تحميل أدوات الملفات');
-    var doc = await withTimeout(window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise, 30000, 'فتح الـ PDF');
+    var doc = await withTimeout(window.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise, 30000, 'فتح الـ PDF');
     var J = window.jspdf.jsPDF, tries = [[1.5, 0.62], [1.2, 0.5], [1.0, 0.4]];
     for (var t = 0; t < tries.length; t++) {
       var pdf = null, pages = Math.min(doc.numPages, 8);
