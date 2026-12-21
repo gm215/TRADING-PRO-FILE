@@ -28,6 +28,19 @@ service cloud.firestore {
       match /counters/{id} { allow read, write: if member(owner); }
       match /members/{uid} { allow read, write: if isOwner(owner); }
       match /activity/{id} { allow create: if member(owner) && request.resource.data.uid == request.auth.uid; allow read, delete: if isOwner(owner); }
+      // Google Play subscription: written only by the server (/api/billing), never by the app
+      match /billing/{id} { allow read: if member(owner); allow delete: if isOwner(owner); allow create, update: if false; }
+    }
+    // which purchase belongs to which account: server only
+    match /billingTokens/{h} { allow read, write: if false; }
+    // "report this reply" on the AI assistant: anyone signed in can send one, nobody can read them in the app
+    match /aiReports/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'kind', 'question', 'answer', 'reason', 'lang', 't'])
+        && request.resource.data.answer is string && request.resource.data.answer.size() <= 4000
+        && request.resource.data.question is string && request.resource.data.question.size() <= 1000
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 300;
+      allow read, update, delete: if false;
     }
   }
 }

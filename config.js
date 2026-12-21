@@ -9,7 +9,7 @@ const PAT = {
   messagingSenderId: /\d{6,20}/,
   appId: /\d:\d+:web:[0-9a-f]+/i
 };
-function parse(raw) {
+export function parse(raw) {
   raw = String(raw || '').trim();
   if (!raw) return null;
   let obj = null;
