@@ -1240,7 +1240,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-21 · build 86</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-21 · build 87</p>
       </section>
     </div>
   </div>
@@ -1729,7 +1729,7 @@ service cloud.firestore {
     <div class="gate-card" id="gAuthCard">
       <div class="gate-tabs" role="group" aria-label="طريقة الدخول">
         <button type="button" class="chip" id="gtEmail" aria-pressed="true">البريد الإلكتروني</button>
-        <button type="button" class="chip" id="gtPhone" aria-pressed="false">رقم الهاتف</button>
+        <button type="button" class="chip" id="gtPhone" aria-pressed="false" hidden>رقم الهاتف</button>
         <button type="button" class="chip" id="gtStaff" aria-pressed="false">موظف</button>
       </div>
       <div id="gStaffBox" hidden>
@@ -1745,9 +1745,9 @@ service cloud.firestore {
         <button type="button" class="btn" id="a_signup" style="margin-top:8px">إنشاء حساب جديد</button>
         <button type="button" class="linkish" id="a_reset">نسيت كلمة المرور؟</button>
         <div id="gResetBox" hidden style="margin-top:6px">
-          <p class="note" style="margin:0 0 8px">نرسل رمزاً إلى رقم الهاتف المربوط بحسابك، ثم تكتب كلمة مرور جديدة.</p>
-          <div class="field"><label for="a_rphone">رقم الهاتف المربوط بالحساب</label><input id="a_rphone" type="tel" class="ltr" placeholder="+971501234567" autocomplete="tel"></div>
-          <button type="button" class="btn primary" id="a_rsend">إرسال رمز إلى هاتفي</button>
+          <p class="note" id="rsSmsNote" hidden style="margin:0 0 8px">نرسل رمزاً إلى رقم الهاتف المربوط بحسابك، ثم تكتب كلمة مرور جديدة.</p>
+          <div class="field" id="rsSmsField" hidden><label for="a_rphone">رقم الهاتف المربوط بالحساب</label><input id="a_rphone" type="tel" class="ltr" placeholder="+971501234567" autocomplete="tel"></div>
+          <button type="button" class="btn primary" id="a_rsend" hidden>إرسال رمز إلى هاتفي</button>
           <div id="gRCodeBox" hidden style="margin-top:10px">
             <div class="field"><label for="a_rcode">رمز التحقق</label><input id="a_rcode" type="text" inputmode="numeric" class="ltr" autocomplete="one-time-code"></div>
             <button type="button" class="btn primary" id="a_rverify">تأكيد الرمز</button>
@@ -1757,7 +1757,7 @@ service cloud.firestore {
             <div class="field"><label for="a_rnew">كلمة المرور الجديدة (6 أحرف على الأقل)</label><input id="a_rnew" type="password" class="ltr" autocomplete="new-password"></div>
             <button type="button" class="btn primary" id="a_rsave">حفظ كلمة المرور والدخول</button>
           </div>
-          <button type="button" class="linkish" id="a_remail">أو أرسل رابط الاستعادة إلى بريدي</button>
+          <button type="button" class="btn" id="a_remail">أرسل رابط استعادة كلمة المرور إلى بريدي</button>
         </div>
       </div>
       <div id="gPhoneBox" hidden>
@@ -2479,6 +2479,7 @@ service cloud.firestore {
     try { assetsApi = window.claude && window.claude.use ? await window.claude.use('assets') : null; } catch (e) { assetsApi = null; }
     state.canExport = true;
     if (!db && !fbConfig()) { var sc = await siteConfig(); if (sc) { lsSet('ship_fb_config', JSON.stringify(sc)); lsSet('ship_skip_acct', ''); } }
+    else if (!db) siteConfig();
     if (!db && fbConfig()) { startFirebase(); return; }
     if (db) { attach(db); } else {
       fallbackLocal();
@@ -5758,14 +5759,28 @@ service cloud.firestore {
     var last = -1; st.forEach(function (x, i) { if (x[1]) last = i; });
     return '<div class="steps sale" aria-label="' + chooseText('مراحل الشحنة', 'Shipment steps') + '">' + st.map(function (x, i) { return '<div class="st' + (x[1] ? ' on' : '') + (i === last || (x[1] && st[i + 1] && !st[i + 1][1]) ? ' last' : '') + '">' + x[0] + '</div>'; }).join('') + '</div>';
   }
+  /* build 87: SMS (phone sign-in, password by SMS, phone on the account) only when the site says it is on (Cloudflare PHONE_AUTH=1) */
+  var PHONE_ON = false;
+  function setPhoneOn(on) {
+    PHONE_ON = !!on;
+    var t = document.getElementById('gtPhone'); if (t) t.hidden = !PHONE_ON;
+    if (!PHONE_ON) {
+      var pb = document.getElementById('gPhoneBox'); if (pb && !pb.hidden && typeof setGateTab === 'function') setGateTab('email');
+      var pg = document.getElementById('phGate'); if (pg) pg.hidden = true;
+      var ap = document.getElementById('btnAddPhone'); if (ap) ap.hidden = true;
+    }
+    ['rsSmsNote', 'rsSmsField', 'a_rsend'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = !PHONE_ON; });
+  }
   /* the Firebase settings can live on the site itself (Cloudflare variable FB_CONFIG): a new phone only needs email and password */
   async function siteConfig() {
     if (!/^https?:$/.test(location.protocol)) return null;
     try {
       var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 3500);
       var res = await fetch('/api/config', { cache: 'no-store', signal: ac ? ac.signal : undefined }); clearTimeout(t);
+      var j = null; try { j = await res.json(); } catch (x) { j = null; }
+      setPhoneOn(!!(j && j.phone));
       if (!res.ok) return null;
-      var j = await res.json(), c = cleanCfg(j && j.config);
+      var c = cleanCfg(j && j.config);
       return c && keyOk(c.apiKey) && c.projectId ? c : null;
     } catch (e) { return null; }
   }
@@ -7603,7 +7618,7 @@ service cloud.firestore {
 
   /* a phone number on the account, so a forgotten password comes back by SMS */
   var lkConfirm = null, phVerifier = null;
-  function needPhone() { var u = fbUser; return !!(u && fbAuth && TEAM.role === 'owner' && hasPw(u) && !u.phoneNumber && !STAFF_RX.test(u.email || '')); }
+  function needPhone() { var u = fbUser; return !!(PHONE_ON && u && fbAuth && TEAM.role === 'owner' && hasPw(u) && !u.phoneNumber && !STAFF_RX.test(u.email || '')); }
   function phMsg(t) { $('#ph_err').textContent = t || ''; }
   async function phRun(btn, fn) { phMsg(''); btn.disabled = true; try { await fn(); } catch (e) { phMsg(authMsg2(e)); } btn.disabled = false; }
   function phVer() { if (!phVerifier) phVerifier = new firebase.auth.RecaptchaVerifier('phRecaptcha', { size: 'invisible' }); return phVerifier; }

@@ -26,6 +26,8 @@ export function parse(raw) {
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 export async function onRequestGet({ env }) {
   const cfg = parse(env && env.FB_CONFIG);
-  if (!cfg) return new Response(JSON.stringify({ config: null }), { status: 404, headers: HEADERS });
-  return new Response(JSON.stringify({ config: cfg }), { status: 200, headers: HEADERS });
+  // sign-in and password reset by SMS stay hidden until the Phone provider is on in Firebase (Blaze plan); then set PHONE_AUTH=1
+  const phone = String((env && env.PHONE_AUTH) || '') === '1';
+  if (!cfg) return new Response(JSON.stringify({ config: null, phone }), { status: 404, headers: HEADERS });
+  return new Response(JSON.stringify({ config: cfg, phone }), { status: 200, headers: HEADERS });
 }
