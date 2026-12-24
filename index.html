@@ -439,7 +439,7 @@ body.emp #btnDelete, body.emp #dnDelete, body.emp #invDelete, body.emp #oldDelet
 .v201 tr.vpay td { font-weight: 700; background: #fdf1e8; font-size: 13px; }
 .v201 { table-layout: fixed; }
 .v201 td.bx { width: 46px; text-align: center; font-weight: 700; }
-body:not(.cty-AE) #iEmiF, body:not(.cty-AE) #btnXml, body:not(.cty-AE) #s_einvF, body:not(.cty-AE) #s_rcmCodeF { display: none !important; }
+body:not(.cty-AE) #iEmiF, body:not(.cty-AE) #btnXml, body:not(.cty-AE) #invXmlNote, body:not(.cty-AE) #s_einvF, body:not(.cty-AE) #s_rcmCodeF { display: none !important; }
 .einv { border-radius: 14px; padding: 10px 12px; background: var(--surface-2); font-size: 13px; line-height: 1.6; position: relative; }
 .einv button { position: absolute; top: 6px; inset-inline-end: 8px; border: 0; background: none; font-size: 18px; color: var(--ink-2); }
 .doc-lines td.n { text-align: right; }
@@ -1034,7 +1034,7 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
         <h3 class="group-title">معاينة</h3>
         <div class="inv-wrap" id="invWrap"><div class="inv" id="invDoc"></div></div>
       </section>
-      <section class="group"><div id="invUae"></div><button class="btn" type="button" id="invToCn" style="margin-bottom:8px">إصدار إشعار دائن ضريبي (Tax Credit Note)</button><button class="btn" type="button" id="invDeclDoc" style="margin-bottom:8px" hidden>نموذج إقرار العميل لهذه الفاتورة (الاحتساب العكسي)</button><button class="btn" type="button" id="invToGrn">GRN للمورّد من هذه الفاتورة (مع وزن الـ WASTE)</button><button class="btn danger" type="button" id="invDelete" hidden style="margin-top:8px">حذف الفاتورة</button></section>
+      <section class="group"><p class="note" id="invXmlNote">زر «ملف الفاتورة الإلكترونية (XML)» تحت يحفظ هذه الفاتورة بالصيغة الرسمية PINT AE. ارفع الملف كما هو على حسابك لدى المزوّد المعتمد، ولا تعدّل فيه.</p><div id="invUae"></div><button class="btn" type="button" id="invToCn" style="margin-bottom:8px">إصدار إشعار دائن ضريبي (Tax Credit Note)</button><button class="btn" type="button" id="invDeclDoc" style="margin-bottom:8px" hidden>نموذج إقرار العميل لهذه الفاتورة (الاحتساب العكسي)</button><button class="btn" type="button" id="invToGrn">GRN للمورّد من هذه الفاتورة (مع وزن الـ WASTE)</button><button class="btn danger" type="button" id="invDelete" hidden style="margin-top:8px">حذف الفاتورة</button></section>
     </div>
   </div>
   <div class="sheet-foot">
@@ -4879,7 +4879,7 @@ service cloud.firestore {
     var trn = String(state.settings.company.trn || '').replace(/\D/g, '');
     box.innerHTML = '<div class="einv"><button type="button" id="einvX" aria-label="إخفاء">×</button><b>الفوترة الإلكترونية الإلزامية في الإمارات</b><br>' +
       'للشركات التي إيراداتها أقل من 50 مليون درهم: تعيين مزوّد خدمة معتمد (ASP) قبل <b>31 مارس 2027</b>، والبدء الإلزامي <b>1 يوليو 2027</b>. ' +
-      'هذا التطبيق يصدر فواتير PDF ولا يرسلها للهيئة؛ عند البدء ستُرسل فواتيرك عبر المزوّد المعتمد.' + (trn ? ' رقم التعريف (TIN) الخاص بك: ' + trn.slice(0, 10) + '.' : '') + '</div>';
+      'يحفظ زر «ملف الفاتورة الإلكترونية (XML)» في شاشة الفاتورة نسخة بالصيغة الرسمية PINT AE، ترفعها على حسابك لدى المزوّد المعتمد.' + (trn ? ' رقم التعريف (TIN) الخاص بك: ' + trn.slice(0, 10) + '.' : '') + '</div>';
   }
   $('#einvCard').addEventListener('click', function (e) { if (e.target.closest('#einvX')) { lsSet('ship_einv_ok', '1'); renderEinv(); } });
 
@@ -7571,7 +7571,7 @@ service cloud.firestore {
     var btn = $('#btnXml'); btn.disabled = true;
     try {
       await saveFile({ filename: fileBase() + '-PINT-AE.xml', data: new Blob([pintAeXml(res.d).xml], { type: 'application/xml' }) });
-      toast('تم تجهيز ملف الفاتورة الإلكترونية');
+      toast('تم حفظ ملف الفاتورة الإلكترونية. ارفعه على حسابك لدى المزوّد المعتمد');
     } catch (e) { if (!e || e.code !== 'declined') toast('تعذّر إنشاء الملف'); }
     btn.disabled = false;
   }
