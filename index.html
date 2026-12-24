@@ -1232,7 +1232,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 86</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 87</p>
       </section>
     </div>
   </div>
@@ -7515,7 +7515,7 @@ service cloud.firestore {
     lines.forEach(function (l, i) {
       o.push('<cac:InvoiceLine>' + tg('cbc:ID', i + 1) + tg('cbc:InvoicedQuantity', l.q.toFixed(3), ' unitCode="TNE"') + tg('cbc:LineExtensionAmount', f2(l.ext), ca) +
         '<cac:Item>' + tg('cbc:Description', l.name) + tg('cbc:Name', l.name) +
-        '<cac:CommodityClassification>' + (d.cat === 'AE' ? tg('cbc:NatureCode', d.rcmCode) : '') + '<cbc:CommodityCode>G</cbc:CommodityCode>' + tg('cbc:ItemClassificationCode', l.hs, ' listID="HS"') + '</cac:CommodityClassification>' +
+        '<cac:CommodityClassification>' + (d.cat === 'AE' && d.rcmCode ? tg('cbc:NatureCode', d.rcmCode) : '') + '<cbc:CommodityCode>G</cbc:CommodityCode>' + tg('cbc:ItemClassificationCode', l.hs, ' listID="HS"') + '</cac:CommodityClassification>' +
         '<cac:ClassifiedTaxCategory>' + cat() + '</cac:ClassifiedTaxCategory></cac:Item>' +
         '<cac:Price>' + tg('cbc:PriceAmount', String(l.p), ca) + '<cbc:BaseQuantity unitCode="TNE">1</cbc:BaseQuantity><cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>' + tg('cbc:Amount', '0.00', ca) + tg('cbc:BaseAmount', String(l.p), ca) + '</cac:AllowanceCharge></cac:Price>' +
         '<cac:ItemPriceExtension>' + tg('cbc:Amount', f2(l.aedAmt), aed) + '<cac:TaxTotal>' + tg('cbc:TaxAmount', f2(l.aedVat), aed) + '</cac:TaxTotal></cac:ItemPriceExtension></cac:InvoiceLine>');
@@ -7532,20 +7532,23 @@ service cloud.firestore {
     if (isExport(r)) P.push('فواتير التصدير لسا ما بتطلع بهالملف. بتنضاف بخطوة جاية.');
     if (cu.fz) P.push('فواتير المنطقة الحرة لسا ما بتطلع بهالملف. بتنضاف بخطوة جاية.');
     if (!co.name || !/^1\d{12}03$/.test(trn)) P.push('أضف اسم شركتك ورقمها الضريبي الصحيح (15 رقم) بالإعدادات.');
-    if (!t.licNo || !t.licAuth) P.push('أضف رقم الرخصة التجارية وجهة إصدارها بالإعدادات.');
+    var emi = EMI_CODE[t.emirate || 'دبي'] || 'DXB', licAuth = t.licAuth || (emi === 'DXB' ? 'Department of Economy and Tourism - Dubai' : '');
+    if (!t.licNo || !licAuth) P.push('أضف رقم الرخصة التجارية وجهة إصدارها بالإعدادات.');
     if (!String(co.addr || '').trim()) P.push('أضف عنوان شركتك بالإعدادات.');
     if (!String(co.iban || '').trim()) P.push('أضف رقم الـ IBAN بالإعدادات.');
     if (!/^1\d{12}03$/.test(btrn)) P.push('اكتب رقم العميل الضريبي الصحيح (15 رقم). الملف بيوصل للعميل عن طريق رقمه.');
     if (!invDraft.emi) P.push('اختار إمارة العميل.');
     if (!String(invDraft.addr || '').trim()) P.push('اكتب عنوان العميل.');
-    if (invDraft.tax === 'reverse' && !t.rcmCode) P.push('للاحتساب العكسي لازم رمز نوع البضاعة بالإعدادات. القائمة الرسمية ما فيها رمز للخردة لهلق، فبناخده من المزوّد المعتمد.');
+    if (invDraft.tax === 'reverse' && !t.rcmCode) out.warn = 'ينقصه رمز نوع البضاعة للاحتساب العكسي (من المزوّد)، فقد يرفضه المزوّد.';
     var hs = String(r.hs || t.hsDef || '').replace(/\D/g, '');
+    // shortcut: HS guessed from the item name when it names steel or copper; add an HS field per item if other metals are mixed in one invoice
+    function lineHs(name) { return /HMS|steel|iron|حديد/i.test(name) ? '7204' : /copper|brass|نحاس/i.test(name) ? '7404' : hs; }
     if (hs.length < 4) P.push('اكتب رمز HS للبضاعة بالشحنة، أو رمز HS الافتراضي بالإعدادات.');
     var rate = taxRate(invDraft.tax, num(invDraft.vat));
     if (invDraft.tax === 'rate' && rate !== 5) P.push('الضريبة بالإمارات 5%. صحّح النسبة.');
     var lines = invLines(r, rate).filter(function (l) { return !l.ded; }).map(function (l) {
       var q = l.qty > 0 ? l.qty : 1; // shortcut: no weight sends 1 tonne at the full price; use unit C62 if non-weight items appear
-      return { name: l.desc || 'Metal', qty: q, price: l.amount / q, hs: hs };
+      return { name: l.desc || 'Metal', qty: q, price: l.amount / q, hs: lineHs(l.desc || '') };
     });
     if (!lines.length) P.push('ما في أصناف بسعر بيع.');
     var cur = r.sellCur || 'AED', due = new Date(Date.parse(invDraft.date || todayStr()) + custTerms(r) * 86400000).toISOString().slice(0, 10);
@@ -7553,7 +7556,7 @@ service cloud.firestore {
     out.d = {
       no: invDraft.no, uuid: invDraft.uuid, date: invDraft.date || todayStr(), due: due, supplyDate: r.invOnly ? '' : (r.date || ''), cur: cur, rate: cur === 'AED' ? 1 : rateAED(cur),
       note: invDraft.remark || '', cat: catMap[invDraft.tax], pct: rate, rcmCode: t.rcmCode || '', ded: +r.qded > 0 && +r.qded < 100 ? +r.qded : 0, lines: lines,
-      seller: { tin: trn.slice(0, 10), trn: trn, name: co.name, legalName: co.name, street: first(co.addr), emi: EMI_CODE[t.emirate || 'دبي'] || 'DXB', licNo: t.licNo, licAuth: t.licAuth, phone: '', email: co.email || '', iban: String(co.iban || '').replace(/\s/g, ''), accName: co.accName || '' },
+      seller: { tin: trn.slice(0, 10), trn: trn, name: co.name, legalName: co.name, street: first(co.addr), emi: emi, licNo: t.licNo, licAuth: licAuth, phone: '', email: co.email || '', iban: String(co.iban || '').replace(/\s/g, ''), accName: co.accName || '' },
       buyer: { tin: btrn.slice(0, 10), trn: btrn, name: invDraft.buyer, street: first(invDraft.addr), emi: invDraft.emi }
     };
     return out;
@@ -7571,7 +7574,7 @@ service cloud.firestore {
     var btn = $('#btnXml'); btn.disabled = true;
     try {
       await saveFile({ filename: fileBase() + '-PINT-AE.xml', data: new Blob([pintAeXml(res.d).xml], { type: 'application/xml' }) });
-      toast('تم حفظ ملف الفاتورة الإلكترونية. ارفعه على حسابك لدى المزوّد المعتمد');
+      toast(res.warn ? 'تم حفظ الملف. ' + res.warn : 'تم حفظ ملف الفاتورة الإلكترونية. ارفعه على حسابك لدى المزوّد المعتمد');
     } catch (e) { if (!e || e.code !== 'declined') toast('تعذّر إنشاء الملف'); }
     btn.disabled = false;
   }
