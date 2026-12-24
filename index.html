@@ -439,6 +439,7 @@ body.emp #btnDelete, body.emp #dnDelete, body.emp #invDelete, body.emp #oldDelet
 .v201 tr.vpay td { font-weight: 700; background: #fdf1e8; font-size: 13px; }
 .v201 { table-layout: fixed; }
 .v201 td.bx { width: 46px; text-align: center; font-weight: 700; }
+body:not(.cty-AE) #iEmiF, body:not(.cty-AE) #btnXml, body:not(.cty-AE) #invXmlNote, body:not(.cty-AE) #s_einvF, body:not(.cty-AE) #s_rcmCodeF { display: none !important; }
 .einv { border-radius: 14px; padding: 10px 12px; background: var(--surface-2); font-size: 13px; line-height: 1.6; position: relative; }
 .einv button { position: absolute; top: 6px; inset-inline-end: 8px; border: 0; background: none; font-size: 18px; color: var(--ink-2); }
 .doc-lines td.n { text-align: right; }
@@ -1009,6 +1010,7 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
         <div class="field"><label for="i_phone">هاتف العميل</label><input id="i_phone" type="text" class="ltr"></div>
         <div class="field"><label for="i_addr">عنوان العميل (كل سطر في سطر)</label><textarea id="i_addr" dir="auto"></textarea></div>
         <div class="field"><label for="i_trn">الرقم الضريبي للعميل</label><input id="i_trn" type="text" inputmode="numeric" class="ltr"></div>
+        <div class="field" id="iEmiF"><label for="i_emi">إمارة العميل (للفاتورة الإلكترونية)</label><select id="i_emi"><option value="">—</option><option value="DXB">دبي</option><option value="AUH">أبوظبي</option><option value="SHJ">الشارقة</option><option value="AJM">عجمان</option><option value="UAQ">أم القيوين</option><option value="RAK">رأس الخيمة</option><option value="FUJ">الفجيرة</option></select></div>
         <div class="field">
           <label for="i_tax">الضريبة</label>
           <select id="i_tax">
@@ -1032,13 +1034,14 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
         <h3 class="group-title">معاينة</h3>
         <div class="inv-wrap" id="invWrap"><div class="inv" id="invDoc"></div></div>
       </section>
-      <section class="group"><div id="invUae"></div><button class="btn" type="button" id="invToCn" style="margin-bottom:8px">إصدار إشعار دائن ضريبي (Tax Credit Note)</button><button class="btn" type="button" id="invDeclDoc" style="margin-bottom:8px" hidden>نموذج إقرار العميل لهذه الفاتورة (الاحتساب العكسي)</button><button class="btn" type="button" id="invToGrn">GRN للمورّد من هذه الفاتورة (مع وزن الـ WASTE)</button><button class="btn danger" type="button" id="invDelete" hidden style="margin-top:8px">حذف الفاتورة</button></section>
+      <section class="group"><p class="note" id="invXmlNote">زر «ملف الفاتورة الإلكترونية (XML)» تحت يحفظ هذه الفاتورة بالصيغة الرسمية PINT AE. ارفع الملف كما هو على حسابك لدى المزوّد المعتمد، ولا تعدّل فيه.</p><div id="invUae"></div><button class="btn" type="button" id="invToCn" style="margin-bottom:8px">إصدار إشعار دائن ضريبي (Tax Credit Note)</button><button class="btn" type="button" id="invDeclDoc" style="margin-bottom:8px" hidden>نموذج إقرار العميل لهذه الفاتورة (الاحتساب العكسي)</button><button class="btn" type="button" id="invToGrn">GRN للمورّد من هذه الفاتورة (مع وزن الـ WASTE)</button><button class="btn danger" type="button" id="invDelete" hidden style="margin-top:8px">حذف الفاتورة</button></section>
     </div>
   </div>
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnPdf">حفظ PDF ومشاركته</button>
       <button class="btn" type="button" id="btnPng">حفظ صورة</button>
+      <button class="btn" type="button" id="btnXml">ملف الفاتورة الإلكترونية (XML)</button>
       <button class="btn" type="button" data-print="#invDoc">طباعة</button>
     </div>
   </div>
@@ -1103,6 +1106,14 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
         <div class="row">
           <div class="field" id="s_emirateF"><label for="s_emirate">إمارة مقر الشركة (لخانة 1 في الإقرار)</label><select id="s_emirate"><option>أبوظبي</option><option selected>دبي</option><option>الشارقة</option><option>عجمان</option><option>أم القيوين</option><option>رأس الخيمة</option><option>الفجيرة</option></select></div>
           <div class="field"><label for="s_vatStag">الفترة الضريبية (ربع سنوي)</label><select id="s_vatStag"><option value="0">يناير–مارس، أبريل–يونيو…</option><option value="1">فبراير–أبريل، مايو–يوليو…</option><option value="2">مارس–مايو، يونيو–أغسطس…</option></select></div>
+        </div>
+        <div class="row" id="s_einvF">
+          <div class="field"><label for="s_licNo">رقم الرخصة التجارية</label><input id="s_licNo" type="text" class="ltr"></div>
+          <div class="field"><label for="s_licAuth">جهة إصدار الرخصة (بالإنجليزي)</label><input id="s_licAuth" type="text" class="ltr" placeholder="Department of Economy and Tourism - Dubai"></div>
+        </div>
+        <div class="row" id="s_rcmCodeF">
+          <div class="field"><label for="s_hsDef">رمز HS الافتراضي للبضاعة</label><input id="s_hsDef" type="text" inputmode="numeric" class="ltr" placeholder="7602"></div>
+          <div class="field"><label for="s_rcmCode">رمز نوع البضاعة للاحتساب العكسي (من المزوّد)</label><input id="s_rcmCode" type="text" class="ltr"></div>
         </div>
         <p class="note" id="s_tinNote"></p>
         <div class="field"><label for="s_staffPin">رمز وضع الموظف (4 أرقام)</label><input id="s_staffPin" type="password" inputmode="numeric" maxlength="8" class="ltr" placeholder="••••"></div>
@@ -1221,7 +1232,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-13 · build 85</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 86</p>
       </section>
     </div>
   </div>
@@ -3135,10 +3146,10 @@ service cloud.firestore {
       origin: inv.origin != null ? inv.origin : '',
       buyer: inv.buyer || cu.name || r.customer || '', phone: inv.phone || cu.phone || '', trn: inv.trn || cu.trn || '', addr: inv.addr || cu.addr || '',
       remark: inv.remark != null ? inv.remark : (r.taxMode === 'reverse' ? REVERSE_TEXT : ''),
-      tax: r.taxMode, vat: String(r.vatRate || C().vat || 0), ts: inv.ts || '', isNew: !inv.no, type: inv.type === 'plain' || r.taxMode === 'none' ? 'plain' : 'tax', autoKey: cKey(inv.buyer || cu.name || r.customer)
+      tax: r.taxMode, vat: String(r.vatRate || C().vat || 0), ts: inv.ts || '', emi: inv.emi || lastEmi(inv.buyer || cu.name || r.customer), uuid: inv.uuid || '', isNew: !inv.no, type: inv.type === 'plain' || r.taxMode === 'none' ? 'plain' : 'tax', autoKey: cKey(inv.buyer || cu.name || r.customer)
     };
     setVal('i_no', invDraft.no); setVal('i_date', invDraft.date); setVal('i_origin', invDraft.origin); setVal('i_buyer', invDraft.buyer);
-    setVal('i_phone', invDraft.phone); setVal('i_addr', invDraft.addr); setVal('i_trn', invDraft.trn); setVal('i_tax', invDraft.tax); setVal('i_vat', invDraft.vat); setVal('i_remark', invDraft.remark);
+    setVal('i_phone', invDraft.phone); setVal('i_addr', invDraft.addr); setVal('i_trn', invDraft.trn); setVal('i_tax', invDraft.tax); setVal('i_vat', invDraft.vat); setVal('i_remark', invDraft.remark); setVal('i_emi', invDraft.emi);
     syncInvTaxRow(); updateInvHint(); syncInvKind();
     $('#iStandalone').hidden = !r.invOnly;
     if (r.invOnly) {
@@ -3158,7 +3169,7 @@ service cloud.firestore {
   function readInvoiceForm() {
     invDraft.no = $('#i_no').value.trim(); invDraft.date = $('#i_date').value; invDraft.origin = $('#i_origin').value.trim();
     invDraft.buyer = $('#i_buyer').value.trim(); invDraft.phone = $('#i_phone').value.trim(); invDraft.addr = $('#i_addr').value.trim(); invDraft.trn = $('#i_trn').value.trim();
-    invDraft.tax = $('#i_tax').value; invDraft.vat = $('#i_vat').value; invDraft.remark = $('#i_remark').value.trim();
+    invDraft.tax = $('#i_tax').value; invDraft.vat = $('#i_vat').value; invDraft.remark = $('#i_remark').value.trim(); invDraft.emi = $('#i_emi').value;
     readInvItems();
   }
   function invLines(r, rate) {
@@ -3233,7 +3244,7 @@ service cloud.firestore {
       if (dupInv) { toast(chooseText('رقم الفاتورة ' + invDraft.no + ' مستخدم من قبل. غيّره قبل الحفظ', 'Invoice no. ' + invDraft.no + ' is already used. Change it before saving')); return; }
     }
     var r2 = clone(r);
-    r2.inv = Object.assign({}, r.inv || {}, { no: invDraft.no, date: invDraft.date, origin: invDraft.origin, buyer: invDraft.buyer, phone: invDraft.phone, trn: invDraft.trn, addr: invDraft.addr, remark: invDraft.remark, type: invDraft.type === 'plain' ? 'plain' : 'tax', ts: invDraft.ts || '' });
+    r2.inv = Object.assign({}, r.inv || {}, { no: invDraft.no, date: invDraft.date, origin: invDraft.origin, buyer: invDraft.buyer, phone: invDraft.phone, trn: invDraft.trn, addr: invDraft.addr, remark: invDraft.remark, type: invDraft.type === 'plain' ? 'plain' : 'tax', ts: invDraft.ts || '', emi: invDraft.emi || '', uuid: invDraft.uuid || '' });
     r2.taxMode = invDraft.tax; r2.vatRate = num(invDraft.vat);
     try {
       await putShip(r2);
@@ -3243,7 +3254,7 @@ service cloud.firestore {
   }
   function mimeOf(name) {
     var e = String(name).split('.').pop().toLowerCase();
-    return e === 'pdf' ? 'application/pdf' : e === 'png' ? 'image/png' : e === 'csv' ? 'text/csv;charset=utf-8' : 'application/octet-stream';
+    return e === 'pdf' ? 'application/pdf' : e === 'png' ? 'image/png' : e === 'csv' ? 'text/csv;charset=utf-8' : e === 'xml' ? 'application/xml' : 'application/octet-stream';
   }
   var libsP = null, fileObj = null;
   function ensureLibs() {
@@ -3834,7 +3845,7 @@ service cloud.firestore {
   }
   function fillBuyer(c) {
     invDraft.phone = c.phone || ''; invDraft.addr = c.addr || ''; invDraft.trn = c.trn || ''; invDraft.autoKey = cKey(c.name);
-    setVal('i_phone', invDraft.phone); setVal('i_addr', invDraft.addr); setVal('i_trn', invDraft.trn);
+    setVal('i_phone', invDraft.phone); setVal('i_addr', invDraft.addr); setVal('i_trn', invDraft.trn); if (!invDraft.emi) { invDraft.emi = lastEmi(c.name); setVal('i_emi', invDraft.emi); }
   }
   function autoFillBuyer() {
     var c = findCust(invDraft.buyer);
@@ -3979,7 +3990,7 @@ service cloud.firestore {
       try { await removeShip(detailId); closeSheet('#sheetDetail'); toast('تم حذف الشحنة'); } catch (err) { toast('تعذّر الحذف'); }
     }
   });
-  ['i_no', 'i_date', 'i_origin', 'i_buyer', 'i_phone', 'i_addr', 'i_trn', 'i_remark', 'i_vat'].forEach(function (id) {
+  ['i_no', 'i_date', 'i_origin', 'i_buyer', 'i_phone', 'i_addr', 'i_trn', 'i_remark', 'i_vat', 'i_emi'].forEach(function (id) {
     $('#' + id).addEventListener('input', function () {
       readInvoiceForm();
       if (id === 'i_buyer') autoFillBuyer();
@@ -3996,7 +4007,7 @@ service cloud.firestore {
   $('#btnPdf').addEventListener('click', function () { exportInvoice('pdf'); });
   $('#btnPng').addEventListener('click', function () { exportInvoice('png'); });
   window.addEventListener('resize', fitInvoice);
-  ['s_base', 's_AED', 's_QAR', 's_SAR', 's_BHD', 's_OMR', 's_KWD', 's_invNext', 's_dnNext', 's_lme', 's_minPpt', 's_wbTol', 's_licExp', 's_staffPin', 's_emirate', 's_vatStag'].concat(COFIELDS.map(function (f) { return f[0]; })).forEach(function (id) { $('#' + id).addEventListener('change', commitSettings); });
+  ['s_base', 's_AED', 's_QAR', 's_SAR', 's_BHD', 's_OMR', 's_KWD', 's_invNext', 's_dnNext', 's_lme', 's_minPpt', 's_wbTol', 's_licExp', 's_staffPin', 's_emirate', 's_vatStag', 's_licNo', 's_licAuth', 's_hsDef', 's_rcmCode'].concat(COFIELDS.map(function (f) { return f[0]; })).forEach(function (id) { $('#' + id).addEventListener('change', commitSettings); });
   $('#s_logoFile').addEventListener('change', function () { setImage('logo', this.files[0], 420); this.value = ''; });
   $('#s_stampFile').addEventListener('change', function () { setImage('stamp', this.files[0], 360); this.value = ''; });
   $('#logoReset').addEventListener('click', function () { clearImage('logo'); });
@@ -4332,7 +4343,7 @@ service cloud.firestore {
     var trn = String(state.settings.company.trn || '').replace(/\D/g, '');
     $('#s_tinNote').textContent = (trn ? 'رقم التعريف الضريبي (TIN) للفوترة الإلكترونية = أول 10 أرقام من رقمك الضريبي: ' + trn.slice(0, 10) + '. ' : '') + (trn && !trnOk(trn) ? '⚠ رقمك الضريبي في ترويسة الفاتورة لا يبدو صحيحاً (' + C().idHint + '). ' : '') + 'احتفظ بالفواتير والسجلات 5 سنوات على الأقل للضريبة، و7 سنوات لضريبة الشركات.';
     if (cc() !== 'AE') $('#s_tinNote').textContent = (trn && !trnOk(state.settings.company.trn) ? '⚠ رقمك الضريبي في ترويسة الفاتورة لا يبدو صحيحاً (' + C().idHint + '). ' : '') + 'احتفظ بالفواتير والسجلات الضريبية المدة التي يحددها قانون ' + HOME() + ' (5 سنوات على الأقل عادةً).';
-    setVal('s_lme', t.lme || ''); setVal('s_minPpt', t.minPpt || ''); setVal('s_wbTol', t.wbTol != null ? t.wbTol : ''); setVal('s_licExp', t.licExp || ''); setVal('s_staffPin', t.staffPin || '');
+    setVal('s_lme', t.lme || ''); setVal('s_minPpt', t.minPpt || ''); setVal('s_wbTol', t.wbTol != null ? t.wbTol : ''); setVal('s_licExp', t.licExp || ''); setVal('s_staffPin', t.staffPin || ''); setVal('s_licNo', t.licNo || ''); setVal('s_licAuth', t.licAuth || ''); setVal('s_hsDef', t.hsDef || ''); setVal('s_rcmCode', t.rcmCode || '');
     $('#s_lmeNote').textContent = (t.lme ? 'آخر تحديث لسعر LME: ' + dateLabel(t.lmeDate || '') + '. ' : '') + 'تكتب سعر LME مرة كل يوم (أو متى تغيّر)، ويُستعمل في حاسبة السعر وفي قيمة المخزون. الحد الأدنى بالعملة الأساسية، وينبّهك قبل حفظ شحنة ربحها أقل منه.';
   }
   function readTools(s) {
@@ -4341,7 +4352,7 @@ service cloud.firestore {
     t.lme = lme || 0; t.minPpt = num($('#s_minPpt').value) || 0;
     var tol = $('#s_wbTol').value.trim(); t.wbTol = tol === '' ? null : Math.max(0, num(tol));
     t.country = GCCX[$('#s_country').value] ? $('#s_country').value : cc(); t.emirate = $('#s_emirate').value || 'دبي'; t.vatStag = +$('#s_vatStag').value || 0;
-    t.licExp = $('#s_licExp').value || ''; t.staffPin = $('#s_staffPin').value.trim().replace(/\D/g, '').slice(0, 8);
+    t.licExp = $('#s_licExp').value || ''; t.licNo = $('#s_licNo').value.trim(); t.licAuth = $('#s_licAuth').value.trim(); t.hsDef = $('#s_hsDef').value.replace(/\D/g, ''); t.rcmCode = $('#s_rcmCode').value.trim(); t.staffPin = $('#s_staffPin').value.trim().replace(/\D/g, '').slice(0, 8);
     s.tools = t;
   }
 
@@ -4868,7 +4879,7 @@ service cloud.firestore {
     var trn = String(state.settings.company.trn || '').replace(/\D/g, '');
     box.innerHTML = '<div class="einv"><button type="button" id="einvX" aria-label="إخفاء">×</button><b>الفوترة الإلكترونية الإلزامية في الإمارات</b><br>' +
       'للشركات التي إيراداتها أقل من 50 مليون درهم: تعيين مزوّد خدمة معتمد (ASP) قبل <b>31 مارس 2027</b>، والبدء الإلزامي <b>1 يوليو 2027</b>. ' +
-      'هذا التطبيق يصدر فواتير PDF ولا يرسلها للهيئة؛ عند البدء ستُرسل فواتيرك عبر المزوّد المعتمد.' + (trn ? ' رقم التعريف (TIN) الخاص بك: ' + trn.slice(0, 10) + '.' : '') + '</div>';
+      'يحفظ زر «ملف الفاتورة الإلكترونية (XML)» في شاشة الفاتورة نسخة بالصيغة الرسمية PINT AE، ترفعها على حسابك لدى المزوّد المعتمد.' + (trn ? ' رقم التعريف (TIN) الخاص بك: ' + trn.slice(0, 10) + '.' : '') + '</div>';
   }
   $('#einvCard').addEventListener('click', function (e) { if (e.target.closest('#einvX')) { lsSet('ship_einv_ok', '1'); renderEinv(); } });
 
@@ -7461,6 +7472,110 @@ service cloud.firestore {
     lsSet('ship_ai_key', k); renderAiStatus(); toast('تم حفظ المفتاح على هذا الجهاز');
   });
   $('#ai_key_del').addEventListener('click', function () { lsSet('ship_ai_key', ''); renderAiStatus(); toast('تم حذف المفتاح من هذا الجهاز'); });
+  /* ---------- build 86: UAE e-invoice file (PINT AE 1.0.4, UBL 2.1 XML) for the accredited provider ---------- */
+  /* pint-ae:start (pure builder, tested by test-pint-ae.js) */
+  var EMI_CODE = { 'أبوظبي': 'AUH', 'دبي': 'DXB', 'الشارقة': 'SHJ', 'عجمان': 'AJM', 'أم القيوين': 'UAQ', 'رأس الخيمة': 'RAK', 'الفجيرة': 'FUJ' };
+  var EMI_CITY = { AUH: 'Abu Dhabi', DXB: 'Dubai', SHJ: 'Sharjah', AJM: 'Ajman', UAQ: 'Umm Al Quwain', RAK: 'Ras Al Khaimah', FUJ: 'Fujairah' };
+  function pintAeXml(d) {
+    function x(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }); }
+    function r2(v) { return Math.round(v * 100 + (v >= 0 ? 1e-7 : -1e-7)) / 100; }
+    function f2(v) { return r2(v).toFixed(2); }
+    function tg(n, v, a) { return '<' + n + (a || '') + '>' + x(v) + '</' + n + '>'; }
+    var cur = d.cur, k = cur === 'AED' ? 1 : +d.rate, ca = ' currencyID="' + x(cur) + '"', aed = ' currencyID="AED"';
+    var pct = d.cat === 'S' ? +d.pct : 0, pctTxt = d.cat === 'S' ? pct.toFixed(2) : '0';
+    var lines = d.lines.map(function (l) {
+      var q = Math.round(l.qty * 1000) / 1000, p = Math.round(l.price * 1e6) / 1e6, ext = r2(q * p), lv = ext * pct / 100;
+      return { name: l.name, hs: l.hs, q: q, p: p, ext: ext, aedAmt: r2((ext + lv) * k), aedVat: r2(lv * k) };
+    });
+    var lineSum = r2(lines.reduce(function (s, l) { return s + l.ext; }, 0));
+    var allow = d.ded ? r2(lineSum * d.ded / 100) : 0, taxable = r2(lineSum - allow), vat = r2(taxable * pct / 100), total = r2(taxable + vat);
+    function addr(a) { return '<cac:PostalAddress>' + tg('cbc:StreetName', a.street) + tg('cbc:CityName', EMI_CITY[a.emi] || a.emi) + tg('cbc:CountrySubentity', a.emi) + '<cac:Country><cbc:IdentificationCode>AE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>'; }
+    function taxSch(trn) { return '<cac:PartyTaxScheme>' + tg('cbc:CompanyID', trn) + '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>'; }
+    function cat(extra) { return '<cbc:ID>' + d.cat + '</cbc:ID><cbc:Percent>' + pctTxt + '</cbc:Percent>' + (extra || '') + '<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>'; }
+    var S = d.seller, B = d.buyer, o = [];
+    o.push('<?xml version="1.0" encoding="UTF-8"?>\n<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">');
+    o.push(tg('cbc:CustomizationID', 'urn:peppol:pint:billing-1@ae-1') + tg('cbc:ProfileID', 'urn:peppol:bis:billing') + tg('cbc:ProfileExecutionID', '00000000'));
+    o.push(tg('cbc:ID', d.no) + tg('cbc:UUID', d.uuid) + tg('cbc:IssueDate', d.date) + (d.due ? tg('cbc:DueDate', d.due) : '') + tg('cbc:InvoiceTypeCode', '380') + (d.note ? tg('cbc:Note', d.note) : ''));
+    o.push(tg('cbc:DocumentCurrencyCode', cur) + (cur !== 'AED' ? tg('cbc:TaxCurrencyCode', 'AED') : ''));
+    if (cur !== 'AED') o.push('<cac:AdditionalDocumentReference><cbc:ID>AED</cbc:ID><cbc:DocumentTypeCode>aedtotal-incl-vat</cbc:DocumentTypeCode>' + tg('cbc:DocumentDescription', f2(total * k)) + '</cac:AdditionalDocumentReference>');
+    o.push('<cac:AccountingSupplierParty><cac:Party>' + tg('cbc:EndpointID', S.tin, ' schemeID="0235"') + '<cac:PartyName>' + tg('cbc:Name', S.name) + '</cac:PartyName>' + addr(S) + taxSch(S.trn) +
+      '<cac:PartyLegalEntity>' + tg('cbc:RegistrationName', S.legalName || S.name) + tg('cbc:CompanyID', S.licNo, ' schemeAgencyID="TL" schemeAgencyName="' + x(S.licAuth) + '"') + '</cac:PartyLegalEntity>' +
+      (S.phone || S.email ? '<cac:Contact>' + (S.phone ? tg('cbc:Telephone', S.phone) : '') + (S.email ? tg('cbc:ElectronicMail', S.email) : '') + '</cac:Contact>' : '') + '</cac:Party></cac:AccountingSupplierParty>');
+    o.push('<cac:AccountingCustomerParty><cac:Party>' + tg('cbc:EndpointID', B.tin, ' schemeID="0235"') + '<cac:PartyName>' + tg('cbc:Name', B.name) + '</cac:PartyName>' + addr(B) + taxSch(B.trn) +
+      '<cac:PartyLegalEntity>' + tg('cbc:RegistrationName', B.name) + '</cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>');
+    if (d.supplyDate) o.push('<cac:Delivery>' + tg('cbc:ActualDeliveryDate', d.supplyDate) + '</cac:Delivery>');
+    o.push('<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode><cac:PayeeFinancialAccount>' + tg('cbc:ID', S.iban) + (S.accName ? tg('cbc:Name', S.accName) : '') + '</cac:PayeeFinancialAccount></cac:PaymentMeans>');
+    if (allow) o.push('<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:AllowanceChargeReason>Quality deduction</cbc:AllowanceChargeReason>' + tg('cbc:MultiplierFactorNumeric', +(+d.ded).toFixed(4)) +
+      tg('cbc:Amount', f2(allow), ca) + tg('cbc:BaseAmount', f2(lineSum), ca) + '<cac:TaxCategory>' + cat() + '</cac:TaxCategory></cac:AllowanceCharge>');
+    if (cur !== 'AED') o.push('<cac:TaxExchangeRate>' + tg('cbc:SourceCurrencyCode', cur) + tg('cbc:TargetCurrencyCode', 'AED') + tg('cbc:CalculationRate', +k.toFixed(6)) + '</cac:TaxExchangeRate>');
+    o.push('<cac:TaxTotal>' + tg('cbc:TaxAmount', f2(vat), ca) + '<cac:TaxSubtotal>' + tg('cbc:TaxableAmount', f2(taxable), ca) + tg('cbc:TaxAmount', f2(vat), ca) + '<cac:TaxCategory>' + cat() + '</cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>');
+    if (cur !== 'AED') o.push('<cac:TaxTotal>' + tg('cbc:TaxAmount', f2(vat * k), aed) + '</cac:TaxTotal>');
+    o.push('<cac:LegalMonetaryTotal>' + tg('cbc:LineExtensionAmount', f2(lineSum), ca) + tg('cbc:TaxExclusiveAmount', f2(taxable), ca) + tg('cbc:TaxInclusiveAmount', f2(total), ca) +
+      (allow ? tg('cbc:AllowanceTotalAmount', f2(allow), ca) : '') + tg('cbc:PayableAmount', f2(total), ca) + '</cac:LegalMonetaryTotal>');
+    lines.forEach(function (l, i) {
+      o.push('<cac:InvoiceLine>' + tg('cbc:ID', i + 1) + tg('cbc:InvoicedQuantity', l.q.toFixed(3), ' unitCode="TNE"') + tg('cbc:LineExtensionAmount', f2(l.ext), ca) +
+        '<cac:Item>' + tg('cbc:Description', l.name) + tg('cbc:Name', l.name) +
+        '<cac:CommodityClassification>' + (d.cat === 'AE' ? tg('cbc:NatureCode', d.rcmCode) : '') + '<cbc:CommodityCode>G</cbc:CommodityCode>' + tg('cbc:ItemClassificationCode', l.hs, ' listID="HS"') + '</cac:CommodityClassification>' +
+        '<cac:ClassifiedTaxCategory>' + cat() + '</cac:ClassifiedTaxCategory></cac:Item>' +
+        '<cac:Price>' + tg('cbc:PriceAmount', String(l.p), ca) + '<cbc:BaseQuantity unitCode="TNE">1</cbc:BaseQuantity><cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>' + tg('cbc:Amount', '0.00', ca) + tg('cbc:BaseAmount', String(l.p), ca) + '</cac:AllowanceCharge></cac:Price>' +
+        '<cac:ItemPriceExtension>' + tg('cbc:Amount', f2(l.aedAmt), aed) + '<cac:TaxTotal>' + tg('cbc:TaxAmount', f2(l.aedVat), aed) + '</cac:TaxTotal></cac:ItemPriceExtension></cac:InvoiceLine>');
+    });
+    o.push('</Invoice>');
+    return { xml: o.join('\n'), total: total, vat: vat };
+  }
+  /* pint-ae:end */
+  function pintAeData(r) {
+    var co = state.settings.company, t = tools(), out = { problems: [] }, P = out.problems;
+    var trn = String(co.trn || '').replace(/\D/g, ''), btrn = String(invDraft.trn || '').replace(/\D/g, '');
+    var catMap = { rate: 'S', zero: 'Z', reverse: 'AE' }, cu = findCust(invDraft.buyer || r.customer, 'sell') || {};
+    if (invDraft.type === 'plain' || !catMap[invDraft.tax]) P.push('الملف الإلكتروني للفواتير الضريبية فقط (بنسبة، صفر %، أو احتساب عكسي).');
+    if (isExport(r)) P.push('فواتير التصدير لسا ما بتطلع بهالملف. بتنضاف بخطوة جاية.');
+    if (cu.fz) P.push('فواتير المنطقة الحرة لسا ما بتطلع بهالملف. بتنضاف بخطوة جاية.');
+    if (!co.name || !/^1\d{12}03$/.test(trn)) P.push('أضف اسم شركتك ورقمها الضريبي الصحيح (15 رقم) بالإعدادات.');
+    if (!t.licNo || !t.licAuth) P.push('أضف رقم الرخصة التجارية وجهة إصدارها بالإعدادات.');
+    if (!String(co.addr || '').trim()) P.push('أضف عنوان شركتك بالإعدادات.');
+    if (!String(co.iban || '').trim()) P.push('أضف رقم الـ IBAN بالإعدادات.');
+    if (!/^1\d{12}03$/.test(btrn)) P.push('اكتب رقم العميل الضريبي الصحيح (15 رقم). الملف بيوصل للعميل عن طريق رقمه.');
+    if (!invDraft.emi) P.push('اختار إمارة العميل.');
+    if (!String(invDraft.addr || '').trim()) P.push('اكتب عنوان العميل.');
+    if (invDraft.tax === 'reverse' && !t.rcmCode) P.push('للاحتساب العكسي لازم رمز نوع البضاعة بالإعدادات. القائمة الرسمية ما فيها رمز للخردة لهلق، فبناخده من المزوّد المعتمد.');
+    var hs = String(r.hs || t.hsDef || '').replace(/\D/g, '');
+    if (hs.length < 4) P.push('اكتب رمز HS للبضاعة بالشحنة، أو رمز HS الافتراضي بالإعدادات.');
+    var rate = taxRate(invDraft.tax, num(invDraft.vat));
+    if (invDraft.tax === 'rate' && rate !== 5) P.push('الضريبة بالإمارات 5%. صحّح النسبة.');
+    var lines = invLines(r, rate).filter(function (l) { return !l.ded; }).map(function (l) {
+      var q = l.qty > 0 ? l.qty : 1; // shortcut: no weight sends 1 tonne at the full price; use unit C62 if non-weight items appear
+      return { name: l.desc || 'Metal', qty: q, price: l.amount / q, hs: hs };
+    });
+    if (!lines.length) P.push('ما في أصناف بسعر بيع.');
+    var cur = r.sellCur || 'AED', due = new Date(Date.parse(invDraft.date || todayStr()) + custTerms(r) * 86400000).toISOString().slice(0, 10);
+    var first = function (s) { return String(s || '').split(/\n/).map(function (z) { return z.trim(); }).filter(Boolean)[0] || ''; };
+    out.d = {
+      no: invDraft.no, uuid: invDraft.uuid, date: invDraft.date || todayStr(), due: due, supplyDate: r.invOnly ? '' : (r.date || ''), cur: cur, rate: cur === 'AED' ? 1 : rateAED(cur),
+      note: invDraft.remark || '', cat: catMap[invDraft.tax], pct: rate, rcmCode: t.rcmCode || '', ded: +r.qded > 0 && +r.qded < 100 ? +r.qded : 0, lines: lines,
+      seller: { tin: trn.slice(0, 10), trn: trn, name: co.name, legalName: co.name, street: first(co.addr), emi: EMI_CODE[t.emirate || 'دبي'] || 'DXB', licNo: t.licNo, licAuth: t.licAuth, phone: '', email: co.email || '', iban: String(co.iban || '').replace(/\s/g, ''), accName: co.accName || '' },
+      buyer: { tin: btrn.slice(0, 10), trn: btrn, name: invDraft.buyer, street: first(invDraft.addr), emi: invDraft.emi }
+    };
+    return out;
+  }
+  function lastEmi(buyer) {
+    var k = cKey(buyer || ''), hit = (state.ship || []).filter(function (x) { return x.inv && x.inv.emi && cKey(x.inv.buyer || '') === k; }).sort(function (a, b) { return String(b.inv.date).localeCompare(String(a.inv.date)); })[0];
+    return hit ? hit.inv.emi : '';
+  }
+  async function exportPintAe() {
+    if (!invDraft.uuid) invDraft.uuid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var v = Math.random() * 16 | 0; return (c === 'x' ? v : (v & 3 | 8)).toString(16); });
+    await persistInvoice();
+    var r = invRec(); if (!r) return;
+    var res = pintAeData(r);
+    if (res.problems.length) { window.alert('قبل ملف الفاتورة الإلكترونية:\n\n• ' + res.problems.join('\n• ')); return; }
+    var btn = $('#btnXml'); btn.disabled = true;
+    try {
+      await saveFile({ filename: fileBase() + '-PINT-AE.xml', data: new Blob([pintAeXml(res.d).xml], { type: 'application/xml' }) });
+      toast('تم حفظ ملف الفاتورة الإلكترونية. ارفعه على حسابك لدى المزوّد المعتمد');
+    } catch (e) { if (!e || e.code !== 'declined') toast('تعذّر إنشاء الملف'); }
+    btn.disabled = false;
+  }
+  $('#btnXml').addEventListener('click', exportPintAe);
   renderAcct();
   startMetalsTimer();
   if (mKey() && (!mp.at || Date.now() - mp.at > 60000)) fetchMetals();
