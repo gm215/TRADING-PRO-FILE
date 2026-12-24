@@ -25,4 +25,6 @@ assert(r.xml.includes('<cbc:TaxAmount currencyID="AED">' + (Math.round(1300.25 *
 // 4 non-ton price: qty 1 fallback keeps amounts
 r = run({ cat: 'Z', pct: 0, lines: [{ name: 'Lot', qty: 1, price: 1234.56, hs: '7602' }] }, 'z');
 assert(r.xml.includes('<cbc:LineExtensionAmount currencyID="AED">1234.56'));
+// 5 reverse charge without the provider's goods code: no empty NatureCode
+r = run({ cat: 'AE', pct: 5, rcmCode: '' }, 'ae-nocode'); assert(!r.xml.includes('NatureCode'));
 console.log('all ok');
