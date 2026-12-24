@@ -5,3 +5,4 @@ wrangler.jsonc
 firestore-rules.txt
 .git
 README.md
+tests
