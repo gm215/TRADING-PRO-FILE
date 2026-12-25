@@ -1242,7 +1242,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 95</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 96</p>
       </section>
     </div>
   </div>
@@ -2135,13 +2135,22 @@ service cloud.firestore {
     if (st && st.dnNext > 0) m.dnNext = st.dnNext;
     if (st && Array.isArray(st.drivers)) m.drivers = st.drivers;
     if (st && st.tools && typeof st.tools === 'object') m.tools = clone(st.tools);
+    // build 96: copy what pre-build-82 data shows (built-in details and logo) into the saved settings once, so the built-in copy can be removed
+    if (st && !st.fresh && (!(st.v >= 2) || !(st.company && st.company.logo))) { if (!m.company.logo) m.company.logo = DEFAULT_LOGO; keepLegacy = true; }
     state.settings = m;
+  }
+  var keepLegacy = false;
+  function saveLegacy() {
+    if (!keepLegacy || (dbRef && !can('settings'))) return;
+    keepLegacy = false;
+    putSettings().catch(function () { keepLegacy = true; });
   }
   function loadLocal() {
     try {
       var s = JSON.parse(localStorage.getItem('ship_v2') || localStorage.getItem('ship_v1') || '[]');
       if (Array.isArray(s)) state.ship = s.map(norm);
       var st = JSON.parse(localStorage.getItem('ship_settings_v1') || 'null'); if (st) mergeSettings(st); else if (state.ship.length) mergeSettings({ v: 1 });
+      if (!dbRef) saveLegacy();
       var cu = JSON.parse(localStorage.getItem('ship_customers_v1') || '[]'); if (Array.isArray(cu)) state.customers = cu;
       var qu = JSON.parse(localStorage.getItem('ship_quotes_v1') || '[]'); if (Array.isArray(qu)) state.quotes = qu;
       var oi = JSON.parse(localStorage.getItem('ship_oldinv_v1') || '[]'); if (Array.isArray(oi)) state.oldInv = oi;
@@ -2516,7 +2525,7 @@ service cloud.firestore {
       if (dbSplit && can('sale')) db.collection('shipsale').onSnapshot(function (snap) { saleMap = {}; snap.docs.forEach(function (d) { saleMap[d.id] = d.data() || {}; }); rebuildShips(); }, function () {});
       if (dbSplit && can('fin')) db.collection('shipfin').onSnapshot(function (snap) { finMap = {}; snap.docs.forEach(function (d) { finMap[d.id] = d.data() || {}; }); rebuildShips(); }, function () {});
       db.doc('settings/main').onSnapshot(function (snap) {
-        if (snap.exists) { mergeSettings(snap.data()); applyCounters(); render(); }
+        if (snap.exists) { mergeSettings(snap.data()); applyCounters(); render(); saveLegacy(); }
       }, function () {});
       if (dbSplit) db.doc('counters/main').onSnapshot(function (snap) { if (snap.exists) { lastCounters = snap.data(); applyCounters(); render(); } }, function () {});
       db.collection('customers').onSnapshot(function (snap) {
