@@ -1242,7 +1242,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 96</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 97</p>
       </section>
     </div>
   </div>
@@ -2511,7 +2511,7 @@ service cloud.firestore {
   function rebuildShips() {
     if (!rawPub) return;
     state.ship = rawPub.map(function (p) { return norm(mergeShip(p, saleMap[p.id], finMap[p.id])); });
-    state.loading = false; render();
+    state.loading = false; render(); askCompany();
     if (dbSplit && TEAM.role === 'owner') migrateSplit();
   }
   function attach(db) {
@@ -2526,6 +2526,7 @@ service cloud.firestore {
       if (dbSplit && can('fin')) db.collection('shipfin').onSnapshot(function (snap) { finMap = {}; snap.docs.forEach(function (d) { finMap[d.id] = d.data() || {}; }); rebuildShips(); }, function () {});
       db.doc('settings/main').onSnapshot(function (snap) {
         if (snap.exists) { mergeSettings(snap.data()); applyCounters(); render(); saveLegacy(); }
+        askCompany();
       }, function () {});
       if (dbSplit) db.doc('counters/main').onSnapshot(function (snap) { if (snap.exists) { lastCounters = snap.data(); applyCounters(); render(); } }, function () {});
       db.collection('customers').onSnapshot(function (snap) {
@@ -3222,7 +3223,27 @@ service cloud.firestore {
   /* ---------- invoice ---------- */
   function nextInvNo() { var s = state.settings; return (s.company.prefix || '') + String(s.invNext || 1); }
   function syncInvTaxRow() { $('#iVatRow').hidden = $('#i_tax').value !== 'rate'; }
+  /* each account puts its own company on its invoices: ask for it on first sign-in, and before any invoice */
+  var coAsked = false;
+  function needCompany() { var c = state.settings.company || {}; return !String(c.name || c.nameAr || '').trim(); }
+  function openCompanySetup(msg) {
+    openSettings(); if (msg) toast(msg);
+    setTimeout(function () { var f = $('#s_name'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} } }, 350);
+  }
+  function askCompany() {
+    if (coAsked || !dbRef || TEAM.role !== 'owner' || !needCompany()) return;
+    coAsked = true;
+    setTimeout(function () {
+      if (needCompany() && $('#sheetSettings').hidden && $('#payGate').hidden) openCompanySetup(chooseText('أدخل اسم شركتك وشعارها ورقمها الضريبي، لتظهر على فواتيرك.', 'Enter your company name, logo and tax number to show them on your invoices.'));
+      else if (needCompany()) coAsked = false;
+    }, 1500);
+  }
   function openInvoice(id) {
+    if (needCompany()) {
+      if (!dbRef || TEAM.role === 'owner') openCompanySetup(chooseText('أضف اسم شركتك أولاً، ليظهر على الفاتورة.', 'Add your company name first, so it shows on the invoice.'));
+      else toast(chooseText('صاحب الشركة لازم يضيف بيانات الشركة أولاً.', 'The company owner needs to add the company details first.'));
+      return;
+    }
     var r = find(id) || (invTmp && invTmp.id === id ? invTmp : null); if (!r) return;
     invId = id;
     var inv = r.inv || {};
