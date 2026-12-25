@@ -1242,7 +1242,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 97</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 98</p>
       </section>
     </div>
   </div>
@@ -7755,7 +7755,7 @@ service cloud.firestore {
     try { BILL.dgs = await window.getDigitalGoodsService(PLAY_BILLING); } catch (e) { BILL.dgs = null; }
     return BILL.dgs;
   }
-  function money(p) {
+  function planPrice(p) {
     if (!p) return '';
     try { return new Intl.NumberFormat(LANG === 'en' ? 'en-AE' : 'ar-AE', { style: 'currency', currency: p.currency }).format(Number(p.value)); } catch (e) { return p.value + ' ' + p.currency; }
   }
@@ -7770,7 +7770,7 @@ service cloud.firestore {
     pgMsg('');
     det.forEach(function (d) { BILL.items[d.itemId] = d; });
     box.innerHTML = PLAY_SUBS.filter(function (id) { return BILL.items[id]; }).map(function (id) {
-      var d = BILL.items[id], yearly = id === 'pro_yearly', price = money(d.price), trial = days(d.freeTrialPeriod);
+      var d = BILL.items[id], yearly = id === 'pro_yearly', price = planPrice(d.price), trial = days(d.freeTrialPeriod);
       var per = yearly ? chooseText('كل سنة', 'every year') : chooseText('كل شهر', 'every month');
       var head = (yearly ? chooseText('سنوي', 'Yearly') : chooseText('شهري', 'Monthly')) + ' · ' + price + ' ' + per;
       var line = trial
