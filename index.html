@@ -1251,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 89</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 90</p>
       </section>
     </div>
   </div>
@@ -1728,6 +1728,14 @@ service cloud.firestore {
     <div class="gate-card" id="gInfo" hidden>
       <p class="lead" style="margin:0" id="gInfoTxt"></p>
       <button type="button" class="btn primary" id="gInfoClose">حسناً</button>
+    </div>
+    <div class="gate-card" id="gVerify" hidden>
+      <b style="text-align:center;font-size:16px">أكّد بريدك الإلكتروني</b>
+      <p class="lead" style="margin:0" id="gVerifyTxt"></p>
+      <button type="button" class="btn primary" id="gvDone">أكّدت، تابع</button>
+      <button type="button" class="btn" id="gvResend">أعد إرسال الرابط</button>
+      <button type="button" class="linkish" id="gvOut">تسجيل الخروج</button>
+      <p class="err" id="gvErr" role="alert"></p>
     </div>
     <div class="gate-card" id="gSetup" hidden>
       <b style="text-align:center;font-size:16px">تفعيل تسجيل الدخول</b>
@@ -2389,7 +2397,7 @@ service cloud.firestore {
     showCfgFix('إعدادات Firebase المحفوظة على هذا الهاتف غير صحيحة (المفتاح apiKey). ' + keyHint(c.apiKey) + ' انسخ firebaseConfig من جديد من Firebase والصقه هنا. حسابك وبياناتك لن تتأثر.');
   }
   function showAuthGate() {
-    $('#gInfo').hidden = true; $('#gSetup').hidden = true; $('#gAuthCard').hidden = false; $('#a_skip').hidden = IS_TWA; showGate();
+    $('#gVerify').hidden = true; $('#gInfo').hidden = true; $('#gSetup').hidden = true; $('#gAuthCard').hidden = false; $('#a_skip').hidden = IS_TWA; showGate();
     var su = lsGet('ship_staff_user', ''); if (su && $('#gStaffBox').hidden && !$('#a_user').value) { setGateTab('staff'); setVal('a_user', su); }
     var gm = ''; try { gm = sessionStorage.getItem('ship_gate_msg') || ''; } catch (e) {}
     if (gm) gErr(gm);
@@ -7563,7 +7571,43 @@ service cloud.firestore {
   /* ---------- build 86: the Google Play app (TWA): new password by SMS, phone on the account, subscription ---------- */
   var PLAY_PKG = 'studio.cedarlabs.tradingprofile', PLAY_SUBS = ['pro_monthly', 'pro_yearly'], PLAY_BILLING = 'https://play.google.com/billing';
   var STAFF_RX = /@staff\.tradingpro\.app$/i;
+  /* build 90: a new email account opens only after its email is confirmed by the link Firebase sends.
+     Accounts made before this build, phone and staff accounts are not asked.
+     shortcut: checked in the app only, the Firestore rules don't require email_verified; add that if a bypass matters. */
+  var VERIFY_FROM = Date.parse('2026-12-25T00:00:00Z');
+  function needVerify(u) {
+    var made = Date.parse((u && u.metadata && u.metadata.creationTime) || '') || 0;
+    return !!(u && hasPw(u) && !u.emailVerified && !STAFF_RX.test(u.email || '') && made >= VERIFY_FROM);
+  }
+  function gvErr(t) { $('#gvErr').textContent = t || ''; }
+  async function sendVerify(u, again) {
+    var k = 'ship_vsent_' + u.uid;
+    try { if (!again && sessionStorage.getItem(k)) return; } catch (e) {}
+    await u.sendEmailVerification();
+    try { sessionStorage.setItem(k, '1'); } catch (e) {}
+  }
+  function showVerifyGate(u) {
+    $('#gInfo').hidden = true; $('#gSetup').hidden = true; $('#gAuthCard').hidden = true; $('#gVerify').hidden = false; gvErr('');
+    $('#gVerifyTxt').textContent = chooseText('أرسلنا رابط تأكيد إلى ' + (u.email || '') + '. افتح بريدك واضغط الرابط (شوف كمان بالـ Spam)، ثم ارجع واضغط «أكّدت، تابع».', 'We sent a confirmation link to ' + (u.email || '') + '. Open your email and tap the link (check Spam too), then come back and tap Continue.');
+    showGate();
+    sendVerify(u, false).catch(function (e) { gvErr(authMsg(e)); });
+  }
+  $('#gvDone').addEventListener('click', function () {
+    var b = this; b.disabled = true; gvErr('');
+    (async function () {
+      var u = fbAuth && fbAuth.currentUser; if (!u) return;
+      await u.reload(); u = fbAuth.currentUser;
+      if (!u.emailVerified) { gvErr(chooseText('البريد لسّا ما تأكّد. اضغط الرابط بالإيميل أولاً.', 'The email is not confirmed yet. Tap the link in the email first.')); return; }
+      await u.getIdToken(true); $('#gVerify').hidden = true; fbUser = u; signedIn(u);
+    })().catch(function (e) { gvErr(authMsg(e)); }).then(function () { b.disabled = false; });
+  });
+  $('#gvResend').addEventListener('click', function () {
+    var b = this, u = fbAuth && fbAuth.currentUser; if (!u) return; b.disabled = true; gvErr('');
+    sendVerify(u, true).then(function () { gvErr(chooseText('أرسلنا الرابط من جديد.', 'We sent the link again.')); }, function (e) { gvErr(authMsg(e)); }).then(function () { b.disabled = false; });
+  });
+  $('#gvOut').addEventListener('click', function () { if (fbAuth) fbAuth.signOut(); });
   function signedIn(u) {
+    if (needVerify(u)) { showVerifyGate(u); return; }
     $('#authGate').hidden = true;
     if (!fbAttached) { fbAttached = true; companyStart(u); }
     renderAcct();
