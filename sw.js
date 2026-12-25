@@ -1,7 +1,7 @@
-// Trading Pro-File service worker (build 92).
+// Trading Pro-File service worker (build 93).
 // The app page is loaded from the network first, so every update shows at once;
 // a copy is kept so the app still opens without internet. Libraries and fonts are cached after first use.
-const CACHE = 'tp-92';
+const CACHE = 'tp-93';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html'];
 const LIB_HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -15,6 +15,7 @@ function timeout(ms) { return new Promise((_, rej) => setTimeout(() => rej(new E
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  if (/\.apk$/.test(new URL(req.url).pathname)) return; // the Android download never goes through the app cache
   const url = new URL(req.url);
   // live data and AI never come from the cache
   if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
