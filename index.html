@@ -257,6 +257,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 
 .inv-wrap { position: relative; overflow: hidden; direction: ltr; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
 .inv { width: 794px; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .inv, .inv * { box-sizing: border-box; }
+.shots #localBanner, .shots #alertsCard { display: none !important; }
 .inv-wrap, .inv, .qt { color-scheme: only light; forced-color-adjust: none; }
 .inv { background: var(--paper); color: var(--paper-ink); font-family: 'Times New Roman', Times, serif; font-size: 13.5px; line-height: 1.4; padding: 26px 30px 34px; direction: ltr; text-align: left; }
 .inv .ar { direction: rtl; unicode-bidi: isolate; }
@@ -2496,7 +2497,7 @@ service cloud.firestore {
     if (/[?&]shots=1/.test(location.search)) {
       lsSet('ship_skip_acct', '1'); fallbackLocal(); state.canExport = true;
       Object.assign(state.settings.company, { name: 'GULF METALS TRADING L.L.C', nameAr: 'الخليج لتجارة المعادن ذ.م.م', addr: 'Industrial Area 4, Sharjah, UAE', phone: 'Tel: +971 6 000 0000', email: 'sales@example.com', trn: '100000000000003', bankName: 'Sample Bank', accName: 'GULF METALS TRADING LLC', accNo: '0000000000', iban: 'AE00 0000 0000 0000 0000 000' });
-      render(); return;
+      document.documentElement.classList.add('shots'); render(); return;
     }
     var db = null;
     try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
