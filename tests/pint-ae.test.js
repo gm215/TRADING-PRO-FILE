@@ -3,7 +3,7 @@ const assert = require('assert'); const fs = require('fs');
 const src = fs.readFileSync(__dirname + '/../index.html', 'utf8').match(/\/\* pint-ae:start[^*]*\*\/([\s\S]*?)\/\* pint-ae:end \*\//)[1];
 const { pintAeXml } = new Function(src + '; return { pintAeXml: pintAeXml };')();
 const base = { no: 'TT-101', uuid: '3f2b8c1e-7a4d-4e2b-9c61-5d0f8a9b2e47', date: '2027-07-02', due: '2027-08-01', supplyDate: '2027-07-01', cur: 'AED', rate: 1, note: 'Reverse charge applies', rcmCode: 'X', ded: 0,
-  seller: { tin: '1005357205', trn: '100535720500003', name: 'Technotouch & Co', street: 'Al Qusais', emi: 'DXB', licNo: '123', licAuth: 'DET Dubai', email: 'a@b.c', iban: 'AE07033', accName: 'TT' },
+  seller: { tin: '1000000001', trn: '100000000100003', name: 'Sample & Co', street: 'Al Quoz', emi: 'DXB', licNo: '123', licAuth: 'DET Dubai', email: 'a@b.c', iban: 'AE07033', accName: 'SC' },
   buyer: { tin: '1000000001', trn: '100000000100003', name: 'Buyer <LLC>', street: 'Ind 13', emi: 'SHJ' },
   lines: [{ name: 'Aluminium scrap', qty: 12.345, price: 6500, hs: '7602' }, { name: 'Copper', qty: 1.2, price: 30000, hs: '7404' }] };
 function run(over, name) {
