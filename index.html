@@ -1242,7 +1242,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 98</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 99</p>
       </section>
     </div>
   </div>
@@ -7588,13 +7588,15 @@ service cloud.firestore {
   /* ---------- build 86: the Google Play app (TWA): new password by SMS, phone on the account, subscription ---------- */
   var PLAY_PKG = 'studio.cedarlabs.tradingprofile', PLAY_SUBS = ['pro_monthly', 'pro_yearly'], PLAY_BILLING = 'https://play.google.com/billing';
   var STAFF_RX = /@staff\.tradingpro\.app$/i;
+  /* build 99: the Google Play reviewer account signs in without the email link (its mail went to spam). */
+  var REVIEW_RX = /^kidsgigglebeat@gmail\.com$/i;
   /* build 90: a new email account opens only after its email is confirmed by the link Firebase sends.
      Accounts made before this build, phone and staff accounts are not asked.
      shortcut: checked in the app only, the Firestore rules don't require email_verified; add that if a bypass matters. */
   var VERIFY_FROM = Date.parse('2026-12-25T00:00:00Z');
   function needVerify(u) {
     var made = Date.parse((u && u.metadata && u.metadata.creationTime) || '') || 0;
-    return !!(u && hasPw(u) && !u.emailVerified && !STAFF_RX.test(u.email || '') && made >= VERIFY_FROM);
+    return !!(u && hasPw(u) && !u.emailVerified && !STAFF_RX.test(u.email || '') && !REVIEW_RX.test(u.email || '') && made >= VERIFY_FROM);
   }
   function gvErr(t) { $('#gvErr').textContent = t || ''; }
   async function sendVerify(u, again) {
