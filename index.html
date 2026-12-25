@@ -1251,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 90</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 91</p>
       </section>
     </div>
   </div>
@@ -1899,7 +1899,7 @@ service cloud.firestore {
   'use strict';
   /* build 86: opened from the Android app on Google Play (Trusted Web Activity). Kept for this tab only,
      because the app shares Chrome's storage with the website. */
-  var IS_TWA = (function () { try { if (/[?&]src=twa(&|$)/.test(location.search) || /^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('ship_twa', '1'); return sessionStorage.getItem('ship_twa') === '1'; } catch (e) { return false; } })();
+  var IS_TWA = (function () { try { if (/[?&]src=twa(&|$)/.test(location.search) || /^android-app:\/\/studio\.cedarlabs\.tradingprofile(\/|$)/.test(document.referrer)) sessionStorage.setItem('ship_twa', '1'); return sessionStorage.getItem('ship_twa') === '1'; } catch (e) { return false; } })();
   if (IS_TWA) document.documentElement.classList.add('twa');
   var LANG = (function () { try { return localStorage.getItem('ship_lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } })();
   var THEME = (function () { try { return localStorage.getItem('ship_theme') || 'auto'; } catch (e) { return 'auto'; } })();

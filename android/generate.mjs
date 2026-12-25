@@ -12,6 +12,11 @@ const raw = readFileSync(new URL('./twa-manifest.json', import.meta.url), 'utf8'
 const json = JSON.parse(raw);
 if (process.env.VERSION_CODE) json.appVersionCode = Number(process.env.VERSION_CODE);
 if (process.env.VERSION_NAME) json.appVersionName = json.appVersion = process.env.VERSION_NAME;
+// a test APK to install by hand: its own package, opens the site as on the web (no Google Play billing)
+if (process.env.KIND === 'test') {
+  Object.assign(json, { packageId: json.packageId + '.test', name: json.name + ' (test)', startUrl: '/' });
+  json.features = {};
+}
 const manifest = new TwaManifest(json);
 const err = manifest.validate();
 if (err) { console.error('twa-manifest.json: ' + err); process.exit(1); }

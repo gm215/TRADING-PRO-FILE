@@ -21,6 +21,12 @@ on:
         description: "Version name shown to users"
         required: true
         default: "1.0.0"
+      kind:
+        description: "play = signed bundle for Google Play; test = APK to install by hand (no key needed)"
+        required: true
+        default: play
+        type: choice
+        options: [play, test]
 
 permissions:
   contents: read
@@ -45,17 +51,34 @@ jobs:
           SITE_HOST: ${{ inputs.site_host }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
+          KIND: ${{ inputs.kind }}
         run: |
           npm install --no-save --no-audit --no-fund @bubblewrap/core@1.28.1
           node android/generate.mjs twa-build
 
+      - name: Build the test APK
+        if: inputs.kind == 'test'
+        run: |
+          cd twa-build
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../trading-pro-file-test.apk
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.kind == 'test'
+        with:
+          name: trading-pro-file-test-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: trading-pro-file-test.apk
+
       - name: Build the bundle
+        if: inputs.kind == 'play'
         run: |
           cd twa-build
           chmod +x gradlew
           ./gradlew --no-daemon bundleRelease
 
       - name: Sign with the upload key
+        if: inputs.kind == 'play'
         env:
           KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
@@ -70,6 +93,7 @@ jobs:
           rm -f "$RUNNER_TEMP/upload.jks"
 
       - uses: actions/upload-artifact@v4
+        if: inputs.kind == 'play'
         with:
           name: trading-pro-file-${{ inputs.version_name }}-${{ inputs.version_code }}
           path: app-release.aab
