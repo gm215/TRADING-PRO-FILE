@@ -1,7 +1,7 @@
-// Trading Pro-File service worker (build 88).
+// Trading Pro-File service worker (build 89).
 // The app page is loaded from the network first, so every update shows at once;
 // a copy is kept so the app still opens without internet. Libraries and fonts are cached after first use.
-const CACHE = 'tp-88';
+const CACHE = 'tp-89';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html'];
 const LIB_HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

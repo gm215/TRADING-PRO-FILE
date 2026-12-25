@@ -141,7 +141,7 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 
 .gate-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .gate-tabs { display: flex; gap: 8px; }
 .gate-tabs .chip { flex: 1; }
-.twa #a_skip { display: none !important; }
+#a_skip { display: none !important; } /* build 89: every user signs in (no guest mode); data saved on a phone earlier is offered for upload after sign-in */
 .pg-plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 .pg-plan .btn { width: 100%; }
 .gate .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 0; }
@@ -1251,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 88</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 89</p>
       </section>
     </div>
   </div>
@@ -7490,7 +7490,7 @@ service cloud.firestore {
     var a = document.createElement('a'); a.href = fileObj.url; a.download = fileObj.name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
   });
   $('#gInfoClose').addEventListener('click', hideGate);
-  $('#a_skip').addEventListener('click', function () { if (IS_TWA) return; if (rsHold && fbAuth) { rsHold = false; fbAuth.signOut(); } if (gateSetup) lsSet('ship_skip_acct', '1'); hideGate(); if (!fbUser && state.mode !== 'cloud') fallbackLocal(); });
+  $('#a_skip').addEventListener('click', function () { return; if (rsHold && fbAuth) { rsHold = false; fbAuth.signOut(); } if (gateSetup) lsSet('ship_skip_acct', '1'); hideGate(); if (!fbUser && state.mode !== 'cloud') fallbackLocal(); });
   $('#btnSignOut').addEventListener('click', function () {
     if (!fbAuth || !window.confirm('تسجيل الخروج من الحساب؟ ستبقى بياناتك محفوظة في حسابك.')) return;
     fbAuth.signOut().then(function () { location.reload(); });
