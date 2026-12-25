@@ -7,14 +7,14 @@
   --bg: #f3f5f8;
   --surface: #FFFFFF;
   --surface-2: #e7ecf2;
-  --ink: #161b26;
-  --ink-2: #56627a;
-  --line: #d3dce8;
+  --ink: #0b101a;
+  --ink-2: #3a4558;
+  --line: #b9c5d5;
   --steel: #1b3f6b;
   --steel-ink: #FFFFFF;
   --hero-bg: #1b3f6b;
   --hero-ink: #f4f7fb;
-  --hero-ink-2: #b9c7da;
+  --hero-ink-2: #dbe4f0;
   --copper: #c2561b;
   --copper-bg: #fcebdd;
   --good: #16794F;
@@ -37,20 +37,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0c1524; --surface: #1a2433; --surface-2: #243247; --ink: #eef3fa; --ink-2: #a3aebf; --line: #2f3d55;
-    --steel: #eb7321; --steel-ink: #1a2433; --hero-bg: #162234; --hero-ink: #f4f7fb; --hero-ink-2: #b9c7da;
+    --bg: #0c1524; --surface: #1a2433; --surface-2: #243247; --ink: #ffffff; --ink-2: #ccd5e2; --line: #415070;
+    --steel: #eb7321; --steel-ink: #1a2433; --hero-bg: #162234; --hero-ink: #ffffff; --hero-ink-2: #dbe4f0;
     --copper: #f7a063; --copper-bg: #3b2415; --good: #5BD39B; --good-bg: #12342A; --bad: #FF8A80; --bad-bg: #3C1E1C;
     --warn: #F0C660; --warn-bg: #3b2a12; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0c1524; --surface: #1a2433; --surface-2: #243247; --ink: #eef3fa; --ink-2: #a3aebf; --line: #2f3d55;
-  --steel: #eb7321; --steel-ink: #1a2433; --hero-bg: #162234; --hero-ink: #f4f7fb; --hero-ink-2: #b9c7da;
+  --bg: #0c1524; --surface: #1a2433; --surface-2: #243247; --ink: #ffffff; --ink-2: #ccd5e2; --line: #415070;
+  --steel: #eb7321; --steel-ink: #1a2433; --hero-bg: #162234; --hero-ink: #ffffff; --hero-ink-2: #dbe4f0;
   --copper: #f7a063; --copper-bg: #3b2415; --good: #5BD39B; --good-bg: #12342A; --bad: #FF8A80; --bad-bg: #3C1E1C;
   --warn: #F0C660; --warn-bg: #3b2a12; color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; padding-inline: 16px; padding-block: 0; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; font-weight: 500; line-height: 1.5; padding-inline: 16px; padding-block: 0; -webkit-text-size-adjust: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* build 71: fixed page. No pinch or double-tap zoom, and no automatic zoom when a field is tapped
    (iPhone zooms into any field whose text is smaller than 16px). */
@@ -1251,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 91</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 92</p>
       </section>
     </div>
   </div>
