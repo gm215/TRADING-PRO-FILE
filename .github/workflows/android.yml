@@ -1,0 +1,75 @@
+# Builds the Android app (Trusted Web Activity) for Google Play on GitHub's servers.
+# Run it from GitHub: Actions → "Build Android app" → Run workflow.
+# It needs three repository secrets (Settings → Secrets and variables → Actions):
+#   UPLOAD_KEYSTORE_B64       the upload key file (.jks), base64
+#   UPLOAD_KEYSTORE_PASSWORD  its password (the key uses the same password)
+#   UPLOAD_KEY_ALIAS          its alias (usually "upload")
+# The result is app-release.aab, attached to the run, ready to upload in Play Console.
+name: Build Android app
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_host:
+        description: "Site address without https:// (e.g. trading-pro-file.example.workers.dev)"
+        required: true
+      version_code:
+        description: "Version code (a whole number, +1 for every upload)"
+        required: true
+        default: "1"
+      version_name:
+        description: "Version name shown to users"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Make the Android project
+        env:
+          SITE_HOST: ${{ inputs.site_host }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          npm install --no-save --no-audit --no-fund @bubblewrap/core@1.28.1
+          node android/generate.mjs twa-build
+
+      - name: Build the bundle
+        run: |
+          cd twa-build
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+
+      - name: Sign with the upload key
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          test -n "$KS_B64" || { echo "Add the UPLOAD_KEYSTORE_B64 secret first"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cp twa-build/app/build/outputs/bundle/release/app-release.aab app-release.aab
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" \
+            -storepass:env KS_PASS -keypass:env KS_PASS app-release.aab "${KS_ALIAS:-upload}"
+          jarsigner -verify app-release.aab | tail -1
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trading-pro-file-${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: app-release.aab

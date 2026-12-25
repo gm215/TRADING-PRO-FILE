@@ -141,6 +141,9 @@ h1 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 
 .gate-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .gate-tabs { display: flex; gap: 8px; }
 .gate-tabs .chip { flex: 1; }
+.twa #a_skip { display: none !important; }
+.pg-plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.pg-plan .btn { width: 100%; }
 .gate .err { color: var(--bad); font-size: 13px; min-height: 18px; margin: 0; }
 .gate .linkish { background: none; border: 0; color: var(--steel); font-size: 14px; padding: 6px; text-decoration: underline; }
 .ship { border-inline-start: 5px solid var(--line); }
@@ -1163,6 +1166,9 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
         <p class="note" id="acctStatus"></p>
         <div id="siteCfgBox" class="site-cfg" hidden></div>
         <button class="btn primary" type="button" id="btnTeam" hidden style="margin-bottom:8px">الموظفين والصلاحيات وسجل النشاط</button>
+        <p class="note" id="subStatus" hidden></p>
+        <button class="btn" type="button" id="btnSubManage" hidden style="margin-bottom:8px">إدارة الاشتراك أو إلغاؤه في Google Play</button>
+        <button class="btn" type="button" id="btnAddPhone" hidden style="margin-bottom:8px">ربط رقم هاتفك لاستعادة كلمة المرور</button>
         <button class="btn" type="button" id="btnLinkPhone" hidden>نسخ رابط لربط هاتف آخر بنفس الحساب</button>
         <button class="btn" type="button" id="btnFbChange" hidden style="margin-top:8px">تغيير إعدادات Firebase</button>
         <button class="btn" type="button" id="btnUploadLocal" hidden style="margin-top:8px">رفع بيانات هذا الجهاز إلى حسابي</button>
@@ -1210,6 +1216,19 @@ service cloud.firestore {
       match /counters/{id} { allow read, write: if member(owner); }
       match /members/{uid} { allow read, write: if isOwner(owner); }
       match /activity/{id} { allow create: if member(owner) &amp;&amp; request.resource.data.uid == request.auth.uid; allow read, delete: if isOwner(owner); }
+      // Google Play subscription: written only by the server (/api/billing), never by the app
+      match /billing/{id} { allow read: if member(owner); allow delete: if isOwner(owner); allow create, update: if false; }
+    }
+    // which purchase belongs to which account: server only
+    match /billingTokens/{h} { allow read, write: if false; }
+    // "report this reply" on the AI assistant: anyone signed in can send one, nobody can read them in the app
+    match /aiReports/{id} {
+      allow create: if signedIn() &amp;&amp; request.resource.data.uid == request.auth.uid
+        &amp;&amp; request.resource.data.keys().hasOnly(['uid', 'kind', 'question', 'answer', 'reason', 'lang', 't'])
+        &amp;&amp; request.resource.data.answer is string &amp;&amp; request.resource.data.answer.size() &lt;= 4000
+        &amp;&amp; request.resource.data.question is string &amp;&amp; request.resource.data.question.size() &lt;= 1000
+        &amp;&amp; request.resource.data.reason is string &amp;&amp; request.resource.data.reason.size() &lt;= 300;
+      allow read, update, delete: if false;
     }
   }
 }</pre>
@@ -1232,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 87</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-24 · build 88</p>
       </section>
     </div>
   </div>
@@ -1721,7 +1740,7 @@ service cloud.firestore {
     <div class="gate-card" id="gAuthCard">
       <div class="gate-tabs" role="group" aria-label="طريقة الدخول">
         <button type="button" class="chip" id="gtEmail" aria-pressed="true">البريد الإلكتروني</button>
-        <button type="button" class="chip" id="gtPhone" aria-pressed="false">رقم الهاتف</button>
+        <button type="button" class="chip" id="gtPhone" aria-pressed="false" hidden>رقم الهاتف</button>
         <button type="button" class="chip" id="gtStaff" aria-pressed="false">موظف</button>
       </div>
       <div id="gStaffBox" hidden>
@@ -1736,6 +1755,21 @@ service cloud.firestore {
         <button type="button" class="btn primary" id="a_login">دخول</button>
         <button type="button" class="btn" id="a_signup" style="margin-top:8px">إنشاء حساب جديد</button>
         <button type="button" class="linkish" id="a_reset">نسيت كلمة المرور؟</button>
+        <div id="gResetBox" hidden style="margin-top:6px">
+          <p class="note" id="rsSmsNote" hidden style="margin:0 0 8px">نرسل رمزاً إلى رقم الهاتف المربوط بحسابك، ثم تكتب كلمة مرور جديدة.</p>
+          <div class="field" id="rsSmsField" hidden><label for="a_rphone">رقم الهاتف المربوط بالحساب</label><input id="a_rphone" type="tel" class="ltr" placeholder="+971501234567" autocomplete="tel"></div>
+          <button type="button" class="btn primary" id="a_rsend" hidden>إرسال رمز إلى هاتفي</button>
+          <div id="gRCodeBox" hidden style="margin-top:10px">
+            <div class="field"><label for="a_rcode">رمز التحقق</label><input id="a_rcode" type="text" inputmode="numeric" class="ltr" autocomplete="one-time-code"></div>
+            <button type="button" class="btn primary" id="a_rverify">تأكيد الرمز</button>
+          </div>
+          <div id="gRNewBox" hidden style="margin-top:10px">
+            <p class="note" style="margin:0 0 6px" dir="ltr" id="a_rwho"></p>
+            <div class="field"><label for="a_rnew">كلمة المرور الجديدة (6 أحرف على الأقل)</label><input id="a_rnew" type="password" class="ltr" autocomplete="new-password"></div>
+            <button type="button" class="btn primary" id="a_rsave">حفظ كلمة المرور والدخول</button>
+          </div>
+          <button type="button" class="btn" id="a_remail">أرسل رابط استعادة كلمة المرور إلى بريدي</button>
+        </div>
       </div>
       <div id="gPhoneBox" hidden>
         <div class="field"><label for="a_phone">رقم الهاتف مع رمز الدولة</label><input id="a_phone" type="tel" class="ltr" placeholder="+971501234567" autocomplete="tel"></div>
@@ -1749,6 +1783,45 @@ service cloud.firestore {
       <div id="recaptcha"></div>
     </div>
     <button type="button" class="linkish" id="a_skip">العمل بدون حساب (على هذا الجهاز فقط)</button>
+  </div>
+</div>
+
+<div class="gate" id="phGate" dir="rtl" lang="ar" hidden style="z-index:2100">
+  <div class="gate-in">
+    <div class="gate-card">
+      <b style="text-align:center;font-size:16px">أضف رقم هاتفك</b>
+      <p class="note" style="margin:0">إذا نسيت كلمة المرور، نرسل لك رمزاً على هذا الرقم وتكتب كلمة مرور جديدة.</p>
+      <div class="field"><label for="ph_num">رقم الهاتف مع رمز الدولة</label><input id="ph_num" type="tel" class="ltr" placeholder="+971501234567" autocomplete="tel"></div>
+      <button type="button" class="btn primary" id="ph_send">إرسال رمز التحقق</button>
+      <div id="ph_codeBox" hidden>
+        <div class="field"><label for="ph_code">رمز التحقق</label><input id="ph_code" type="text" inputmode="numeric" class="ltr" autocomplete="one-time-code"></div>
+        <button type="button" class="btn primary" id="ph_ok">تأكيد وربط الرقم</button>
+      </div>
+      <p class="err" id="ph_err" role="alert"></p>
+      <div id="phRecaptcha"></div>
+      <button type="button" class="linkish" id="ph_later">لاحقاً</button>
+    </div>
+  </div>
+</div>
+<div class="gate" id="payGate" dir="rtl" lang="ar" hidden>
+  <div class="gate-in">
+    <h1 dir="ltr">TRADING PRO-FILE</h1>
+    <div class="gate-card" id="pg_owner">
+      <b style="text-align:center;font-size:16px">اشترك لتتابع استعمال التطبيق</b>
+      <p class="note" style="margin:0">الاشتراك يفتح كل التطبيق لك ولموظفيك: الشحنات والفواتير والعملاء والتقارير والمساعد الذكي.</p>
+      <div id="pg_plans" style="display:flex;flex-direction:column;gap:10px"></div>
+      <p class="note" id="pg_err" role="alert" style="margin:0"></p>
+      <p class="note" style="margin:0">الدفع عن طريق حسابك في Google Play. التجربة المجانية مرة واحدة لكل حساب Google. تستطيع الإلغاء في أي وقت من Google Play ← الاشتراكات؛ إذا ألغيت قبل نهاية التجربة لا تدفع شيئاً، وإذا ألغيت بعدها يبقى الاشتراك شغّالاً حتى آخر المدة المدفوعة ولا يتجدد.</p>
+      <button type="button" class="btn" id="pg_restore">استعادة الاشتراك</button>
+      <button type="button" class="btn" id="pg_manage">إدارة الاشتراكات في Google Play</button>
+      <p class="note legal-links" style="margin:0;text-align:center"><a href="terms.html" target="_blank" rel="noopener">شروط الاشتراك</a> · <a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></p>
+      <button type="button" class="linkish" id="pg_out">تسجيل الخروج</button>
+    </div>
+    <div class="gate-card" id="pg_staff" hidden>
+      <b style="text-align:center;font-size:16px">اشتراك الشركة غير فعّال</b>
+      <p class="note" style="margin:0">اطلب من صاحب الشركة تجديد الاشتراك من التطبيق على هاتفه، ثم افتح التطبيق من جديد.</p>
+      <button type="button" class="linkish" id="pg_out2">تسجيل الخروج</button>
+    </div>
   </div>
 </div>
 
@@ -1816,6 +1889,10 @@ service cloud.firestore {
 <script>
 (function () {
   'use strict';
+  /* build 86: opened from the Android app on Google Play (Trusted Web Activity). Kept for this tab only,
+     because the app shares Chrome's storage with the website. */
+  var IS_TWA = (function () { try { if (/[?&]src=twa(&|$)/.test(location.search) || /^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('ship_twa', '1'); return sessionStorage.getItem('ship_twa') === '1'; } catch (e) { return false; } })();
+  if (IS_TWA) document.documentElement.classList.add('twa');
   var LANG = (function () { try { return localStorage.getItem('ship_lang') === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } })();
   var THEME = (function () { try { return localStorage.getItem('ship_theme') || 'auto'; } catch (e) { return 'auto'; } })();
   function chooseText(ar, en) { return LANG === 'en' ? en : ar; }
@@ -2291,9 +2368,8 @@ service cloud.firestore {
       fbAuth.onAuthStateChanged(function (u) {
         fbUser = u;
         if (u) {
-          $('#authGate').hidden = true;
-          if (!fbAttached) { fbAttached = true; companyStart(u); }
-          renderAcct();
+          if (rsHold) return; /* a new password is being set after an SMS code */
+          signedIn(u);
         } else {
           state.loading = false; render(); showAuthGate(); renderAcct();
         }
@@ -2313,7 +2389,7 @@ service cloud.firestore {
     showCfgFix('إعدادات Firebase المحفوظة على هذا الهاتف غير صحيحة (المفتاح apiKey). ' + keyHint(c.apiKey) + ' انسخ firebaseConfig من جديد من Firebase والصقه هنا. حسابك وبياناتك لن تتأثر.');
   }
   function showAuthGate() {
-    $('#gInfo').hidden = true; $('#gSetup').hidden = true; $('#gAuthCard').hidden = false; $('#a_skip').hidden = false; showGate();
+    $('#gInfo').hidden = true; $('#gSetup').hidden = true; $('#gAuthCard').hidden = false; $('#a_skip').hidden = IS_TWA; showGate();
     var su = lsGet('ship_staff_user', ''); if (su && $('#gStaffBox').hidden && !$('#a_user').value) { setGateTab('staff'); setVal('a_user', su); }
     var gm = ''; try { gm = sessionStorage.getItem('ship_gate_msg') || ''; } catch (e) {}
     if (gm) gErr(gm);
@@ -2337,7 +2413,7 @@ service cloud.firestore {
   }
   function showSetupGate() {
     $('#gSteps').innerHTML = $('#fbSetup details').outerHTML.replace('<details', '<details open');
-    $('#gInfo').hidden = true; $('#a_skip').hidden = false; $('#gSetup').hidden = false; $('#gAuthCard').hidden = true; $('#a_skip').textContent = 'متابعة بدون حساب الآن'; gateSetup = true; showGate();
+    $('#gInfo').hidden = true; $('#a_skip').hidden = IS_TWA; $('#gSetup').hidden = false; $('#gAuthCard').hidden = true; $('#a_skip').textContent = 'متابعة بدون حساب الآن'; gateSetup = true; showGate();
   }
   function hideGate() { $('#authGate').hidden = true; document.body.style.overflow = ''; }
   function authMsg(e) {
@@ -2414,6 +2490,7 @@ service cloud.firestore {
     try { assetsApi = window.claude && window.claude.use ? await window.claude.use('assets') : null; } catch (e) { assetsApi = null; }
     state.canExport = true;
     if (!db && !fbConfig()) { var sc = await siteConfig(); if (sc) { lsSet('ship_fb_config', JSON.stringify(sc)); lsSet('ship_skip_acct', ''); } }
+    else if (!db) siteConfig();
     if (!db && fbConfig()) { startFirebase(); return; }
     if (db) { attach(db); } else {
       fallbackLocal();
@@ -2712,6 +2789,7 @@ service cloud.firestore {
   }
   async function aiCall(payload) {
     payload.lang = LANG;
+    if (payload.company == null) { var aco = (state.settings && state.settings.company) || {}; payload.company = (LANG === 'en' ? (aco.name || aco.nameAr) : (aco.nameAr || aco.name)) || ''; }
     var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 90000), res, j = {};
     try {
       res = await fetch('/api/ai', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
@@ -5152,7 +5230,7 @@ service cloud.firestore {
     sales: 'موظف المبيعات والعمليات: الشحنات وأسعار البيع والفواتير والدفعات من العملاء وعروض الأسعار وإذن التسليم والـ GRN والصور. لا يرى أسعار الشراء ولا الأرباح ولا فواتير الشراء، ولا يحذف.',
     foreman: 'الفورمان: الشحنات والأوزان والحاويات والصور وأوراق الميزان وإذن التسليم والـ GRN. لا يرى أي أسعار ولا فواتير، ولا يحذف.'
   };
-  var TEAM_RULES = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signedIn() { return request.auth != null; }\n    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }\n    function isStaffOf(owner) { return signedIn() && exists(staffPath()) && get(staffPath()).data.owner == owner && get(staffPath()).data.active == true; }\n    function roleIn(owner, roles) { return isStaffOf(owner) && get(staffPath()).data.role in roles; }\n    function isOwner(owner) { return signedIn() && request.auth.uid == owner; }\n    function member(owner) { return isOwner(owner) || isStaffOf(owner); }\n    function office(owner) { return isOwner(owner) || roleIn(owner, ['accountant']); }\n    function sales(owner) { return isOwner(owner) || roleIn(owner, ['accountant', 'sales']); }\n\n    match /staff/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || resource.data.owner == request.auth.uid);\n      allow create: if signedIn() && request.auth.uid != uid && request.resource.data.owner == request.auth.uid;\n      allow update: if signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;\n      allow delete: if signedIn() && resource.data.owner == request.auth.uid;\n    }\n    match /users/{owner} {\n      match /shipments/{id} { allow read, create, update: if member(owner); allow delete: if isOwner(owner); }\n      match /shipsale/{id} { allow read, create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /shipfin/{id} { allow read, create, update: if office(owner); allow delete: if isOwner(owner); }\n      match /oldinv/{id} { allow read, create, update: if office(owner); allow delete: if isOwner(owner); }\n      match /quotes/{id} { allow read, create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /customers/{id} { allow read: if member(owner); allow create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /photos/{id} { allow read, create, update: if member(owner); allow delete: if isOwner(owner); }\n      match /settings/{id} { allow read: if member(owner); allow write: if isOwner(owner); }\n      match /counters/{id} { allow read, write: if member(owner); }\n      match /members/{uid} { allow read, write: if isOwner(owner); }\n      match /activity/{id} { allow create: if member(owner) && request.resource.data.uid == request.auth.uid; allow read, delete: if isOwner(owner); }\n    }\n  }\n}";
+  var TEAM_RULES = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signedIn() { return request.auth != null; }\n    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }\n    function isStaffOf(owner) { return signedIn() && exists(staffPath()) && get(staffPath()).data.owner == owner && get(staffPath()).data.active == true; }\n    function roleIn(owner, roles) { return isStaffOf(owner) && get(staffPath()).data.role in roles; }\n    function isOwner(owner) { return signedIn() && request.auth.uid == owner; }\n    function member(owner) { return isOwner(owner) || isStaffOf(owner); }\n    function office(owner) { return isOwner(owner) || roleIn(owner, ['accountant']); }\n    function sales(owner) { return isOwner(owner) || roleIn(owner, ['accountant', 'sales']); }\n\n    match /staff/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || resource.data.owner == request.auth.uid);\n      allow create: if signedIn() && request.auth.uid != uid && request.resource.data.owner == request.auth.uid;\n      allow update: if signedIn() && resource.data.owner == request.auth.uid && request.resource.data.owner == request.auth.uid;\n      allow delete: if signedIn() && resource.data.owner == request.auth.uid;\n    }\n    match /users/{owner} {\n      match /shipments/{id} { allow read, create, update: if member(owner); allow delete: if isOwner(owner); }\n      match /shipsale/{id} { allow read, create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /shipfin/{id} { allow read, create, update: if office(owner); allow delete: if isOwner(owner); }\n      match /oldinv/{id} { allow read, create, update: if office(owner); allow delete: if isOwner(owner); }\n      match /quotes/{id} { allow read, create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /customers/{id} { allow read: if member(owner); allow create, update: if sales(owner); allow delete: if isOwner(owner); }\n      match /photos/{id} { allow read, create, update: if member(owner); allow delete: if isOwner(owner); }\n      match /settings/{id} { allow read: if member(owner); allow write: if isOwner(owner); }\n      match /counters/{id} { allow read, write: if member(owner); }\n      match /members/{uid} { allow read, write: if isOwner(owner); }\n      match /activity/{id} { allow create: if member(owner) && request.resource.data.uid == request.auth.uid; allow read, delete: if isOwner(owner); }\n      // Google Play subscription: written only by the server (/api/billing), never by the app\n      match /billing/{id} { allow read: if member(owner); allow delete: if isOwner(owner); allow create, update: if false; }\n    }\n    // which purchase belongs to which account: server only\n    match /billingTokens/{h} { allow read, write: if false; }\n    // \"report this reply\" on the AI assistant: anyone signed in can send one, nobody can read them in the app\n    match /aiReports/{id} {\n      allow create: if signedIn() && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['uid', 'kind', 'question', 'answer', 'reason', 'lang', 't'])\n        && request.resource.data.answer is string && request.resource.data.answer.size() <= 4000\n        && request.resource.data.question is string && request.resource.data.question.size() <= 1000\n        && request.resource.data.reason is string && request.resource.data.reason.size() <= 300;\n      allow read, update, delete: if false;\n    }\n  }\n}";
   var STAFF_DOMAIN = '@staff.tradingpro.app';
   function staffEmail(u) { return String(u || '').trim().toLowerCase() + STAFF_DOMAIN; }
   function can(k) {
@@ -5256,6 +5334,7 @@ service cloud.firestore {
       }, function () {});
     }
     logAct('دخول إلى التطبيق', ROLE_AR[TEAM.role]);
+    billWatch(); maybeAskPhone();
     renderAcct(); renderAcctCard(); render();
   }
   $('#gtStaff').addEventListener('click', function () { setGateTab('staff'); });
@@ -5691,14 +5770,28 @@ service cloud.firestore {
     var last = -1; st.forEach(function (x, i) { if (x[1]) last = i; });
     return '<div class="steps sale" aria-label="' + chooseText('مراحل الشحنة', 'Shipment steps') + '">' + st.map(function (x, i) { return '<div class="st' + (x[1] ? ' on' : '') + (i === last || (x[1] && st[i + 1] && !st[i + 1][1]) ? ' last' : '') + '">' + x[0] + '</div>'; }).join('') + '</div>';
   }
+  /* build 87: SMS (phone sign-in, password by SMS, phone on the account) only when the site says it is on (Cloudflare PHONE_AUTH=1) */
+  var PHONE_ON = false;
+  function setPhoneOn(on) {
+    PHONE_ON = !!on;
+    var t = document.getElementById('gtPhone'); if (t) t.hidden = !PHONE_ON;
+    if (!PHONE_ON) {
+      var pb = document.getElementById('gPhoneBox'); if (pb && !pb.hidden && typeof setGateTab === 'function') setGateTab('email');
+      var pg = document.getElementById('phGate'); if (pg) pg.hidden = true;
+      var ap = document.getElementById('btnAddPhone'); if (ap) ap.hidden = true;
+    }
+    ['rsSmsNote', 'rsSmsField', 'a_rsend'].forEach(function (id) { var e = document.getElementById(id); if (e) e.hidden = !PHONE_ON; });
+  }
   /* the Firebase settings can live on the site itself (Cloudflare variable FB_CONFIG): a new phone only needs email and password */
   async function siteConfig() {
     if (!/^https?:$/.test(location.protocol)) return null;
     try {
       var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 3500);
       var res = await fetch('/api/config', { cache: 'no-store', signal: ac ? ac.signal : undefined }); clearTimeout(t);
+      var j = null; try { j = await res.json(); } catch (x) { j = null; }
+      setPhoneOn(!!(j && j.phone));
       if (!res.ok) return null;
-      var j = await res.json(), c = cleanCfg(j && j.config);
+      var c = cleanCfg(j && j.config);
       return c && keyOk(c.apiKey) && c.projectId ? c : null;
     } catch (e) { return null; }
   }
@@ -5739,17 +5832,16 @@ service cloud.firestore {
     }
     if (TEAM.role !== 'owner') return;
     if (!window.confirm(chooseText('سيتم حذف حسابك وكل بيانات الشركة من السيرفر نهائياً: الشحنات والفواتير والعملاء والصور والموظفين وسجل النشاط. لا يمكن التراجع. هل تتابع؟', 'Your account and all company data will be deleted from the server permanently: shipments, invoices, customers, photos, employees and the activity log. This cannot be undone. Continue?'))) return;
-    var pw = window.prompt(chooseText('اكتب كلمة مرور حسابك للتأكيد:', 'Type your account password to confirm:'));
-    if (!pw) return;
+    if (BILL.doc && BILL.doc.source === 'google_play' && billActive() && !window.confirm(chooseText('حذف الحساب لا يلغي اشتراكك في Google Play. ألغِه من Google Play ← الاشتراكات حتى لا يتجدد. هل تتابع الحذف؟', 'Deleting the account does not cancel your Google Play subscription. Cancel it in Google Play → Subscriptions so it does not renew. Continue deleting?'))) return;
     var u = fbAuth.currentUser;
-    try { await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); }
-    catch (e) { toast(chooseText('كلمة المرور غير صحيحة، لم يُحذف شيء.', 'Wrong password, nothing was deleted.')); return; }
+    try { if (!(await reauthAny(u))) return; }
+    catch (e) { toast(chooseText('لم يتم التأكيد، لم يُحذف شيء.', 'Not confirmed, nothing was deleted.')); return; }
     toast(chooseText('جارٍ حذف البيانات…', 'Deleting data…'));
     var root = fbStore.collection('users').doc(u.uid);
     try {
       var mem = await root.collection('members').get();
       for (var i = 0; i < mem.docs.length; i++) { try { await fbStore.collection('staff').doc(mem.docs[i].id).delete(); } catch (e) {} }
-      var cols = ['shipments', 'shipsale', 'shipfin', 'customers', 'oldinv', 'quotes', 'photos', 'activity', 'members', 'settings', 'counters'];
+      var cols = ['shipments', 'shipsale', 'shipfin', 'customers', 'oldinv', 'quotes', 'photos', 'activity', 'members', 'settings', 'counters', 'billing'];
       for (var c = 0; c < cols.length; c++) {
         var sn; try { sn = await root.collection(cols[c]).get(); } catch (e) { continue; }
         for (var j = 0; j < sn.docs.length; j++) await root.collection(cols[c]).doc(sn.docs[j].id).delete();
@@ -7371,10 +7463,6 @@ service cloud.firestore {
   $('#gtPhone').addEventListener('click', function () { setGateTab('phone'); });
   $('#a_login').addEventListener('click', function () { var b = this; gRun(b, function () { return fbAuth.signInWithEmailAndPassword($('#a_email').value.trim(), $('#a_pass').value); }); });
   $('#a_signup').addEventListener('click', function () { var b = this; gRun(b, function () { return fbAuth.createUserWithEmailAndPassword($('#a_email').value.trim(), $('#a_pass').value); }); });
-  $('#a_reset').addEventListener('click', function () {
-    var b = this, em = $('#a_email').value.trim(); if (!em) { gErr('اكتب بريدك أولاً ثم اضغط نسيت كلمة المرور.'); return; }
-    gRun(b, async function () { await fbAuth.sendPasswordResetEmail(em); gErr('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك.'); });
-  });
   $('#a_send').addEventListener('click', function () {
     var b = this; gRun(b, async function () {
       var ph = normPhone($('#a_phone').value); if (ph.indexOf('+') !== 0) { gErr('اكتب الرقم مع رمز الدولة مثل +971501234567.'); return; }
@@ -7402,7 +7490,7 @@ service cloud.firestore {
     var a = document.createElement('a'); a.href = fileObj.url; a.download = fileObj.name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
   });
   $('#gInfoClose').addEventListener('click', hideGate);
-  $('#a_skip').addEventListener('click', function () { if (gateSetup) lsSet('ship_skip_acct', '1'); hideGate(); if (!fbUser && state.mode !== 'cloud') fallbackLocal(); });
+  $('#a_skip').addEventListener('click', function () { if (IS_TWA) return; if (rsHold && fbAuth) { rsHold = false; fbAuth.signOut(); } if (gateSetup) lsSet('ship_skip_acct', '1'); hideGate(); if (!fbUser && state.mode !== 'cloud') fallbackLocal(); });
   $('#btnSignOut').addEventListener('click', function () {
     if (!fbAuth || !window.confirm('تسجيل الخروج من الحساب؟ ستبقى بياناتك محفوظة في حسابك.')) return;
     fbAuth.signOut().then(function () { location.reload(); });
@@ -7472,6 +7560,237 @@ service cloud.firestore {
     lsSet('ship_ai_key', k); renderAiStatus(); toast('تم حفظ المفتاح على هذا الجهاز');
   });
   $('#ai_key_del').addEventListener('click', function () { lsSet('ship_ai_key', ''); renderAiStatus(); toast('تم حذف المفتاح من هذا الجهاز'); });
+  /* ---------- build 86: the Google Play app (TWA): new password by SMS, phone on the account, subscription ---------- */
+  var PLAY_PKG = 'studio.cedarlabs.tradingprofile', PLAY_SUBS = ['pro_monthly', 'pro_yearly'], PLAY_BILLING = 'https://play.google.com/billing';
+  var STAFF_RX = /@staff\.tradingpro\.app$/i;
+  function signedIn(u) {
+    $('#authGate').hidden = true;
+    if (!fbAttached) { fbAttached = true; companyStart(u); }
+    renderAcct();
+  }
+  function hasPw(u) { return !!(u && (u.providerData || []).some(function (p) { return p && p.providerId === 'password'; })); }
+  function phoneOk(ph) { return /^\+\d{8,15}$/.test(ph); }
+  var PHONE_HINT = function () { return chooseText('اكتب الرقم مع رمز الدولة مثل +971501234567.', 'Type the number with the country code, like +971501234567.'); };
+  function authMsg2(e) {
+    var c = (e && e.code) || '';
+    if (c === 'auth/credential-already-in-use' || c === 'auth/account-exists-with-different-credential') return chooseText('هذا الرقم مربوط بحساب آخر.', 'This number is already linked to another account.');
+    if (c === 'auth/provider-already-linked') return chooseText('حسابك مربوط برقم هاتف من قبل.', 'Your account already has a phone number.');
+    if (c === 'auth/quota-exceeded') return chooseText('وصلنا الحد اليومي لرسائل التحقق. حاول لاحقاً.', 'The daily limit for text messages was reached. Try again later.');
+    return authMsg(e);
+  }
+
+  /* forgot password: a code by SMS to the number on the account, then a new password */
+  var rsConfirm = null, rsHold = false;
+  $('#a_reset').addEventListener('click', function () {
+    var box = $('#gResetBox'); box.hidden = !box.hidden; gErr('');
+    if (!box.hidden) { $('#gRCodeBox').hidden = true; $('#gRNewBox').hidden = true; try { $('#a_rphone').focus(); } catch (e) {} }
+  });
+  $('#a_remail').addEventListener('click', function () {
+    var b = this, em = $('#a_email').value.trim(); if (!em) { gErr(chooseText('اكتب بريدك في خانة البريد فوق، ثم اضغط هنا.', 'Type your email in the email box above, then tap here.')); return; }
+    gRun(b, async function () { await fbAuth.sendPasswordResetEmail(em); gErr(chooseText('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك.', 'We sent a password reset link to your email.')); });
+  });
+  $('#a_rsend').addEventListener('click', function () {
+    var b = this; gRun(b, async function () {
+      var ph = normPhone($('#a_rphone').value); if (!phoneOk(ph)) { gErr(PHONE_HINT()); return; }
+      if (!fbVerifier) fbVerifier = new firebase.auth.RecaptchaVerifier('recaptcha', { size: 'invisible' });
+      try { rsConfirm = await fbAuth.signInWithPhoneNumber(ph, fbVerifier); }
+      catch (e) { try { fbVerifier.clear(); } catch (x) {} fbVerifier = null; throw e; }
+      $('#gRCodeBox').hidden = false; gErr(chooseText('أرسلنا رمز التحقق إلى هاتفك.', 'We sent a code to your phone.'));
+    });
+  });
+  $('#a_rverify').addEventListener('click', function () {
+    var b = this; gRun(b, async function () {
+      if (!rsConfirm) { gErr(chooseText('أرسل رمز التحقق أولاً.', 'Send the code first.')); return; }
+      rsHold = true;
+      var cred;
+      try { cred = await rsConfirm.confirm($('#a_rcode').value.trim()); } catch (e) { rsHold = false; throw e; }
+      var u = cred.user;
+      if (!hasPw(u)) {
+        if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) { try { await u.delete(); } catch (x) {} }
+        await fbAuth.signOut(); rsHold = false; rsConfirm = null;
+        gErr(chooseText('هذا الرقم غير مربوط بحساب بريد إلكتروني. اطلب رابط الاستعادة على بريدك، أو ادخل من تبويب «رقم الهاتف».', 'This number is not linked to an email account. Ask for a reset link by email, or sign in from the "Phone number" tab.'));
+        return;
+      }
+      $('#gRCodeBox').hidden = true; $('#gRNewBox').hidden = false; $('#a_rwho').textContent = u.email || '';
+      gErr(chooseText('تم التحقق. اكتب كلمة مرور جديدة.', 'Verified. Type a new password.'));
+    });
+  });
+  $('#a_rsave').addEventListener('click', function () {
+    var b = this; gRun(b, async function () {
+      var pw = $('#a_rnew').value, u = fbAuth.currentUser;
+      if (!u) { rsHold = false; gErr(chooseText('انتهت الجلسة، أعد إرسال الرمز.', 'The session ended, send the code again.')); return; }
+      if (pw.length < 6) { gErr(chooseText('كلمة المرور ضعيفة، استخدم 6 أحرف على الأقل.', 'The password is too weak, use at least 6 characters.')); return; }
+      await u.updatePassword(pw);
+      rsHold = false; $('#a_rnew').value = ''; $('#gResetBox').hidden = true;
+      toast(chooseText('تم حفظ كلمة المرور الجديدة', 'Your new password is saved'));
+      signedIn(u);
+    });
+  });
+
+  /* a phone number on the account, so a forgotten password comes back by SMS */
+  var lkConfirm = null, phVerifier = null;
+  function needPhone() { var u = fbUser; return !!(PHONE_ON && u && fbAuth && TEAM.role === 'owner' && hasPw(u) && !u.phoneNumber && !STAFF_RX.test(u.email || '')); }
+  function phMsg(t) { $('#ph_err').textContent = t || ''; }
+  async function phRun(btn, fn) { phMsg(''); btn.disabled = true; try { await fn(); } catch (e) { phMsg(authMsg2(e)); } btn.disabled = false; }
+  function phVer() { if (!phVerifier) phVerifier = new firebase.auth.RecaptchaVerifier('phRecaptcha', { size: 'invisible' }); return phVerifier; }
+  function phVerReset() { try { if (phVerifier) phVerifier.clear(); } catch (e) {} phVerifier = null; }
+  function openPhoneGate() { phMsg(''); $('#ph_codeBox').hidden = true; $('#ph_code').value = ''; $('#phGate').hidden = false; }
+  function maybeAskPhone() { if (!needPhone()) return; try { if (sessionStorage.getItem('ship_ph_later')) return; } catch (e) {} openPhoneGate(); }
+  $('#ph_send').addEventListener('click', function () {
+    var b = this; phRun(b, async function () {
+      var ph = normPhone($('#ph_num').value); if (!phoneOk(ph)) { phMsg(PHONE_HINT()); return; }
+      try { lkConfirm = await fbAuth.currentUser.linkWithPhoneNumber(ph, phVer()); } catch (e) { phVerReset(); throw e; }
+      $('#ph_codeBox').hidden = false; phMsg(chooseText('أرسلنا رمز التحقق إلى هاتفك.', 'We sent a code to your phone.'));
+    });
+  });
+  $('#ph_ok').addEventListener('click', function () {
+    var b = this; phRun(b, async function () {
+      if (!lkConfirm) { phMsg(chooseText('أرسل رمز التحقق أولاً.', 'Send the code first.')); return; }
+      await lkConfirm.confirm($('#ph_code').value.trim());
+      try { await fbAuth.currentUser.reload(); } catch (e) {}
+      fbUser = fbAuth.currentUser; lkConfirm = null; $('#phGate').hidden = true;
+      toast(chooseText('تم ربط رقم هاتفك بالحساب', 'Your phone number is now on your account')); renderAcct();
+    });
+  });
+  $('#ph_later').addEventListener('click', function () { try { sessionStorage.setItem('ship_ph_later', '1'); } catch (e) {} $('#phGate').hidden = true; });
+  $('#btnAddPhone').addEventListener('click', function () { closeSheet('#sheetSettings'); openPhoneGate(); });
+
+  /* deleting the account: an account without a password confirms with an SMS code instead */
+  async function reauthAny(u) {
+    if (hasPw(u)) {
+      var pw = window.prompt(chooseText('اكتب كلمة مرور حسابك للتأكيد:', 'Type your account password to confirm:'));
+      if (!pw) return false;
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); return true;
+    }
+    if (!u.phoneNumber) return false;
+    var cr = await u.reauthenticateWithPhoneNumber(u.phoneNumber, phVer());
+    var code = window.prompt(chooseText('أرسلنا رمزاً إلى ' + u.phoneNumber + '. اكتبه للتأكيد:', 'We sent a code to ' + u.phoneNumber + '. Type it to confirm:'));
+    if (!code) return false;
+    await cr.confirm(code.trim()); return true;
+  }
+
+  /* ---------- subscription through Google Play (the Android app only; the website stays as it is) ---------- */
+  var BILL = { doc: null, seen: false, unsub: null, dgs: null, items: {}, restored: false, busy: false };
+  function billActive() { var d = BILL.doc; return !!(d && d.active && (!d.expiry || d.expiry > Date.now())); }
+  function billWatch() {
+    if (!fbStore || !TEAM.owner) return;
+    if (BILL.unsub) { try { BILL.unsub(); } catch (e) {} }
+    BILL.unsub = fbStore.collection('users').doc(TEAM.owner).collection('billing').doc('status').onSnapshot(function (s) {
+      BILL.doc = s.exists ? s.data() : null; BILL.seen = true; payGateUpdate(); renderAcct();
+    }, function () { BILL.doc = null; BILL.seen = true; payGateUpdate(); });
+  }
+  function payGateUpdate() {
+    var g = $('#payGate');
+    if (!IS_TWA || !fbUser || !BILL.seen || billActive()) { g.hidden = true; return; }
+    g.hidden = false;
+    var owner = TEAM.role === 'owner';
+    $('#pg_owner').hidden = !owner; $('#pg_staff').hidden = owner;
+    if (owner) { loadOffers(); if (!BILL.restored) { BILL.restored = true; restorePurchases(true); } }
+  }
+  function pgMsg(t, bad) { var e = $('#pg_err'); e.textContent = t || ''; e.className = bad ? 'err' : 'note'; }
+  async function dgService() {
+    if (BILL.dgs) return BILL.dgs;
+    if (!('getDigitalGoodsService' in window)) return null;
+    try { BILL.dgs = await window.getDigitalGoodsService(PLAY_BILLING); } catch (e) { BILL.dgs = null; }
+    return BILL.dgs;
+  }
+  function money(p) {
+    if (!p) return '';
+    try { return new Intl.NumberFormat(LANG === 'en' ? 'en-AE' : 'ar-AE', { style: 'currency', currency: p.currency }).format(Number(p.value)); } catch (e) { return p.value + ' ' + p.currency; }
+  }
+  function days(iso) { var m = /^P(?:(\d+)W)?(?:(\d+)D)?$/.exec(String(iso || '')); return m ? (+(m[1] || 0)) * 7 + (+(m[2] || 0)) : 0; }
+  async function loadOffers() {
+    var box = $('#pg_plans');
+    var s = await dgService();
+    if (!s) { box.innerHTML = ''; pgMsg(chooseText('الاشتراك متاح من تطبيق Trading Pro-File المثبّت من Google Play.', 'Subscriptions are available in the Trading Pro-File app installed from Google Play.'), true); return; }
+    var det = [];
+    try { det = await s.getDetails(PLAY_SUBS); } catch (e) { det = []; }
+    if (!det.length) { box.innerHTML = ''; pgMsg(chooseText('تعذّر تحميل الأسعار من Google Play. تحقق من الإنترنت وأعد فتح التطبيق.', 'Could not load the prices from Google Play. Check the internet and open the app again.'), true); return; }
+    pgMsg('');
+    det.forEach(function (d) { BILL.items[d.itemId] = d; });
+    box.innerHTML = PLAY_SUBS.filter(function (id) { return BILL.items[id]; }).map(function (id) {
+      var d = BILL.items[id], yearly = id === 'pro_yearly', price = money(d.price), trial = days(d.freeTrialPeriod);
+      var per = yearly ? chooseText('كل سنة', 'every year') : chooseText('كل شهر', 'every month');
+      var head = (yearly ? chooseText('سنوي', 'Yearly') : chooseText('شهري', 'Monthly')) + ' · ' + price + ' ' + per;
+      var line = trial
+        ? chooseText('أول ' + trial + ' أيام مجاناً، بعدها يتجدد تلقائياً بـ ' + price + ' ' + per + ' حتى تلغيه.', 'First ' + trial + ' days free, then it renews automatically at ' + price + ' ' + per + ' until you cancel.')
+        : chooseText('يتجدد تلقائياً بـ ' + price + ' ' + per + ' حتى تلغيه.', 'Renews automatically at ' + price + ' ' + per + ' until you cancel.');
+      return '<div class="pg-plan"><b>' + esc(head) + '</b><p class="note" style="margin:4px 0 8px">' + esc(line) + '</p>' +
+        '<button class="btn' + (yearly ? '' : ' primary') + '" type="button" data-buy="' + id + '">' + esc(trial ? chooseText('ابدأ التجربة المجانية', 'Start the free trial') : chooseText('اشترك', 'Subscribe')) + '</button></div>';
+    }).join('');
+  }
+  async function verifyPurchase(token, itemId) {
+    var idt = await fbAuth.currentUser.getIdToken();
+    var r = await fetch('/api/billing/verify', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt }, body: JSON.stringify({ purchaseToken: token, itemId: itemId }) });
+    var j = await r.json().catch(function () { return {}; });
+    if (!r.ok) {
+      var m = { purchase_belongs_to_another_account: chooseText('هذا الاشتراك مربوط بحساب آخر في التطبيق. ادخل بذلك الحساب.', 'This subscription belongs to another account in the app. Sign in with that account.'),
+        staff_cannot_buy: chooseText('صاحب الشركة هو من يشترك، وحسابك يستعمل اشتراكه.', 'The company owner subscribes; your account uses that subscription.'),
+        sign_in_again: chooseText('سجّل الخروج والدخول من جديد ثم حاول.', 'Sign out and in again, then try.') };
+      throw new Error(m[j.error] || chooseText('تعذّر تأكيد الاشتراك الآن. حاول بعد قليل أو اضغط «استعادة الاشتراك».', 'Could not confirm the subscription right now. Try again shortly or tap "Restore subscription".'));
+    }
+    return !!j.active;
+  }
+  async function buy(itemId) {
+    if (BILL.busy) return; BILL.busy = true; pgMsg('');
+    try {
+      var req = new PaymentRequest([{ supportedMethods: PLAY_BILLING, data: { sku: itemId } }], { total: { label: 'Total', amount: { currency: 'AED', value: '0' } } });
+      var res = await req.show();
+      var ok = false;
+      try { ok = await verifyPurchase(res.details.purchaseToken, itemId); } catch (e) { await res.complete('fail'); throw e; }
+      await res.complete(ok ? 'success' : 'fail');
+      pgMsg(ok ? chooseText('تم تفعيل الاشتراك، شكراً لك.', 'Your subscription is on, thank you.') : chooseText('لم يُفعّل الاشتراك بعد.', 'The subscription is not on yet.'), !ok);
+    } catch (e) {
+      if (!e || (e.name !== 'AbortError')) pgMsg((e && e.message) || chooseText('لم تكتمل عملية الشراء.', 'The purchase did not finish.'), true);
+    } finally { BILL.busy = false; }
+  }
+  async function restorePurchases(quiet) {
+    var s = await dgService(); if (!s) { if (!quiet) pgMsg(chooseText('افتح التطبيق المثبّت من Google Play لاستعادة الاشتراك.', 'Open the app installed from Google Play to restore the subscription.'), true); return; }
+    var list = []; try { list = await s.listPurchases(); } catch (e) { list = []; }
+    list = list.filter(function (p) { return PLAY_SUBS.indexOf(p.itemId) >= 0; });
+    if (!list.length) { if (!quiet) pgMsg(chooseText('لا يوجد اشتراك على حساب Google هذا.', 'There is no subscription on this Google account.'), true); return; }
+    for (var i = 0; i < list.length; i++) {
+      try { if (await verifyPurchase(list[i].purchaseToken, list[i].itemId)) { if (!quiet) pgMsg(chooseText('تمت استعادة الاشتراك.', 'Your subscription is restored.')); return; } }
+      catch (e) { if (!quiet) pgMsg(e.message, true); return; }
+    }
+  }
+  function manageUrl() { var p = (BILL.doc && BILL.doc.product) || ''; return 'https://play.google.com/store/account/subscriptions?package=' + PLAY_PKG + (p ? '&sku=' + p : ''); }
+  $('#pg_plans').addEventListener('click', function (e) { var b = e.target.closest('[data-buy]'); if (b) buy(b.getAttribute('data-buy')); });
+  $('#pg_restore').addEventListener('click', function () { restorePurchases(false); });
+  $('#pg_manage').addEventListener('click', function () { window.open(manageUrl(), '_blank'); });
+  $('#btnSubManage').addEventListener('click', function () { window.open(manageUrl(), '_blank'); });
+  [$('#pg_out'), $('#pg_out2')].forEach(function (b) { b.addEventListener('click', function () { fbAuth.signOut().then(function () { location.reload(); }); }); });
+  function renderPlayAcct() {
+    var ap = $('#btnAddPhone'); if (ap) ap.hidden = !needPhone();
+    var sm = $('#btnSubManage'), st = $('#subStatus'), d = BILL.doc;
+    if (!sm || !st) return;
+    var show = !!(fbUser && TEAM.role === 'owner' && (IS_TWA || (d && d.source === 'google_play')));
+    sm.hidden = !show || !(d && d.source === 'google_play'); st.hidden = !show;
+    if (!show) return;
+    if (billActive()) {
+      var until = d.expiry ? new Date(d.expiry).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-AE') : '';
+      st.textContent = (d.trial ? chooseText('أنت في الفترة التجريبية', 'You are in the free trial') : chooseText('اشتراكك فعّال', 'Your subscription is on')) + (until ? (d.autoRenew ? chooseText('، ويتجدد في ', ', renews on ') : chooseText('، وينتهي في ', ', ends on ')) + until : '') + '.';
+    } else st.textContent = chooseText('لا يوجد اشتراك فعّال.', 'No active subscription.');
+  }
+  var renderAcctBase = renderAcct;
+  renderAcct = function () { renderAcctBase(); renderPlayAcct(); };
+
+  /* "report this reply": saved for the developer inside the app when signed in, otherwise by email */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-aireport]'); if (!a || !fbStore || !fbUser) return;
+    e.preventDefault();
+    var answers = [], el = a.parentNode;
+    while (el && el !== document.body && !answers.length) { answers = [].slice.call(el.querySelectorAll('.ask-msg.a, .aibox, textarea')); el = el.parentNode; }
+    var last = answers.filter(function (x) { return (x.value || x.textContent || '').trim(); }).pop();
+    var ans = last ? String(last.value || last.textContent).trim() : '';
+    if (!ans) { toast(chooseText('لا يوجد رد للإبلاغ عنه بعد', 'There is no reply to report yet')); return; }
+    var qs = $('#askLog') && $('#askLog').contains(last) ? [].slice.call($('#askLog').querySelectorAll('.ask-msg.u')) : [];
+    var reason = window.prompt(chooseText('ما المشكلة في هذا الرد؟ (اختياري)', 'What is wrong with this reply? (optional)'), '');
+    if (reason === null) return;
+    fbStore.collection('aiReports').add({ uid: fbUser.uid, kind: last.className.indexOf('ask-msg') >= 0 ? 'ask' : (last.id || 'ai'), question: qs.length ? qs[qs.length - 1].textContent.slice(0, 1000) : '', answer: ans.slice(0, 4000), reason: String(reason).slice(0, 300), lang: LANG, t: Date.now() })
+      .then(function () { toast(chooseText('وصلنا بلاغك، شكراً لك', 'Thanks, we got your report')); })
+      .catch(function () { location.href = a.getAttribute('href'); });
+  });
   /* ---------- build 86: UAE e-invoice file (PINT AE 1.0.4, UBL 2.1 XML) for the accredited provider ---------- */
   /* pint-ae:start (pure builder, tested by test-pint-ae.js) */
   var EMI_CODE = { 'أبوظبي': 'AUH', 'دبي': 'DXB', 'الشارقة': 'SHJ', 'عجمان': 'AJM', 'أم القيوين': 'UAQ', 'رأس الخيمة': 'RAK', 'الفجيرة': 'FUJ' };

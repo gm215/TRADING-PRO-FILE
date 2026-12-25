@@ -5,4 +5,8 @@ wrangler.jsonc
 firestore-rules.txt
 .git
 README.md
+billing.js
+android
+store
+.github
 tests

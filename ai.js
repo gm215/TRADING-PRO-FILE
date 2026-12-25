@@ -1,6 +1,7 @@
 // Cloudflare Pages Function: POST /api/ai
 //
-// Answers in "تكنوتج لتجارة المعادن" with Workers AI (free daily allowance):
+// Answers inside Trading Pro-File with Workers AI (free daily allowance), in the name of the user's own company
+// (body.company; a neutral name when it is empty):
 //   kind "ask"     the shipment assistant (question + recent turns + data)
 //   kind "month"   the monthly summary
 //   kind "msg"     a short WhatsApp message to a customer (only customer-safe fields are used)
@@ -25,13 +26,13 @@ const MAX_TOKENS = 1500;           // room for the answer
 const MAX_TOKENS_SHORT = 800;      // customer message and shipment explanation
 const NO_THINK = ' /no_think';     // Qwen3 switch: answer directly, without a hidden thinking step first
 
-const ASK_SYS = 'أنت مساعد داخل تطبيق "تكنوتج لتجارة المعادن" لإدارة شحنات المعادن (ألمنيوم ونحاس وزنك وغيرها): ما اشتريناه ومن أي مورد، وما بعناه لأي عميل، والمصاريف والأرباح.\n' +
+const ASK_SYS = 'أنت مساعد داخل تطبيق Trading Pro-File لصالح __CO__ لإدارة شحنات المعادن (ألمنيوم ونحاس وزنك وغيرها): ما اشتريناه ومن أي مورد، وما بعناه لأي عميل، والمصاريف والأرباح.\n' +
   'أجب بالعربية بإيجاز ووضوح، والأرقام من البيانات المرفقة فقط. لا تخترع رقماً أو عميلاً أو شحنة. إذا لم تكن الإجابة في البيانات فقل ذلك بصراحة.\n' +
   'المبالغ بالعملة المذكورة في currency. ربح الشحنة = المبيعات − المشتريات − المصاريف. الشحنة التي لم تُبع بعد مبيعاتها صفر، فربحها سالب (تكلفة حتى الآن)، وهكذا يحسبه التقرير الشهري في التطبيق. وضّح ذلك إذا أثّر على الجواب.\n' +
   'الحقول totals وmonthly وbyCustomer وbySupplier وbyProduct تشمل كل الشحنات، أما recentShipments فهي آخر الشحنات فقط. استعمل الإجماليات للأسئلة عن فترات طويلة.\n' +
   'لا تستعمل Markdown: لا نجوم ولا # ولا جداول. اكتب نصاً عادياً، وإن احتجت قائمة فاستعمل شرطة بسيطة في بداية السطر.';
 
-const ASK_SYS_EN = 'You are an assistant inside the app "Technotouch Metals Trading", which manages metal shipments (aluminium, copper, zinc and others): what was bought and from which supplier, what was sold to which customer, and the costs and profits.\n' +
+const ASK_SYS_EN = 'You are an assistant inside the app Trading Pro-File, used by __CO__, which manages metal shipments (aluminium, copper, zinc and others): what was bought and from which supplier, what was sold to which customer, and the costs and profits.\n' +
   'Answer in English, briefly and clearly. Use only the numbers in the attached data. Do not invent any number, customer or shipment. If the answer is not in the data, say so plainly.\n' +
   'Amounts are in the currency named in currency. Shipment profit = sales − purchases − costs. A shipment whose sales are not yet recorded has zero sales, so its profit is negative (the cost so far), the same way the app\'s monthly report counts it. Say so when it changes the answer.\n' +
   'The fields totals, monthly, byCustomer, bySupplier and byProduct cover all shipments, while recentShipments are only the latest shipments. Use the totals for questions about long periods. Keep names exactly as written in the data.\n' +
@@ -51,22 +52,22 @@ const MONTH_SYS_EN = 'You are a financial analyst for a metals trading company. 
   'Finally two or three short, practical recommendations.\n' +
   'Do not use Markdown: no asterisks, no # and no tables. Write short headings on their own lines. Do not exceed 250 words.';
 
-const MSG_SYS = 'أنت تكتب رسالة واتساب قصيرة ومهذبة من شركة "تكنوتج لتجارة المعادن" إلى عميلها عن شحنة معادن.\n' +
+const MSG_SYS = 'أنت تكتب رسالة واتساب قصيرة ومهذبة من __CO__ إلى عميلها عن شحنة معادن.\n' +
   'استعمل الحقائق المرفقة فقط (اسم العميل والتاريخ والأصناف والأطنان والمبلغ إن وُجد)، ولا تخترع أي رقم أو تاريخ أو اسم.\n' +
   'ممنوع ذكر التكلفة أو الربح أو المورّد أو أي معلومة داخلية، فالرسالة للعميل.\n' +
   'اكتب الرسالة فقط بدون مقدمة أو شرح، من 3 إلى 6 أسطر، وابدأ بتحية قصيرة باسم العميل إن وُجد. لا تستعمل Markdown.';
 
-const MSG_SYS_EN = 'You write a short, polite WhatsApp message from the company "Technotouch Metals Trading" to its customer about a metal shipment.\n' +
+const MSG_SYS_EN = 'You write a short, polite WhatsApp message from __CO__ to its customer about a metal shipment.\n' +
   'Use only the facts attached (customer name, date, items, tons and the amount if any). Do not invent any number, date or name.\n' +
   'Never mention cost, profit, the supplier or any internal information: the message is for the customer.\n' +
   'Write only the message, with no introduction or explanation, in 3 to 6 short lines, starting with a brief greeting that uses the customer\'s name if one is given. Do not use Markdown.';
 
-const EXPLAIN_SYS = 'أنت تشرح لمالك شركة "تكنوتج لتجارة المعادن" نتيجة شحنة واحدة بكلمات بسيطة.\n' +
+const EXPLAIN_SYS = 'أنت تشرح لمالك __CO__ نتيجة شحنة واحدة بكلمات بسيطة.\n' +
   'الربح = المبيعات − المشتريات − المصاريف. إذا كانت الشحنة لم تُبع بعد فمبيعاتها صفر، وربحها السالب يمثل التكلفة حتى الآن. الهامش = الربح ÷ المبيعات، وهو null إذا لم تُسجَّل مبيعات.\n' +
   'اعتمد على الأرقام المرفقة فقط، ولا تحسب أرقاماً جديدة. اكتب في 3 إلى 5 جمل قصيرة: هل الشحنة رابحة أم خاسرة ولماذا، وما الذي أثّر أكثر على النتيجة، وما الخطوة التالية المقترحة إن وُجدت.\n' +
   'لا تستعمل Markdown ولا جداول. اكتب بالعربية.';
 
-const EXPLAIN_SYS_EN = 'You explain to the owner of "Technotouch Metals Trading" the result of one shipment in plain words.\n' +
+const EXPLAIN_SYS_EN = 'You explain to the owner of __CO__ the result of one shipment in plain words.\n' +
   'Profit = sales − purchases − costs. If the shipment is not sold yet, its sales are zero and its negative profit is the cost so far. The margin = profit ÷ sales, and it is null when no sales are recorded.\n' +
   'Use only the attached numbers and do not calculate new ones. Write 3 to 5 short sentences: whether the shipment made or lost money and why, what affected the result most, and the next step if there is one.\n' +
   'Do not use Markdown and no tables. Write in English.';
@@ -313,6 +314,10 @@ export async function onRequestPost(context) {
   const en = !!body && body.lang === 'en';
   const prepared = prepare(body);
   if (prepared.error) return reply({ error: prepared.error }, 400);
+  // the assistant speaks for the user's own company, never for a fixed one
+  const coName = String((body && body.company) || '').replace(/["\u0000-\u001f<>]/g, '').trim().slice(0, 120);
+  const coText = coName ? (en ? '"' + coName + '"' : 'شركة "' + coName + '"') : (en ? 'a metals trading company' : 'شركة تجارة معادن');
+  if (Array.isArray(prepared.messages)) prepared.messages = prepared.messages.map((m) => (m && m.role === 'system' && typeof m.content === 'string') ? Object.assign({}, m, { content: m.content.split('__CO__').join(coText) }) : m);
 
   if (!env || !env.AI) {
     return reply({ error: en
