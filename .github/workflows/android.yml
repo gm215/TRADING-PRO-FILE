@@ -29,7 +29,7 @@ on:
         options: [play, test]
 
 permissions:
-  contents: read
+  contents: write  # the signed bundle is also pushed to the 'aab' branch
 
 jobs:
   build:
@@ -87,8 +87,15 @@ jobs:
           test -n "$KS_B64" || { echo "Add the UPLOAD_KEYSTORE_B64 secret first"; exit 1; }
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           cp twa-build/app/build/outputs/bundle/release/app-release.aab app-release.aab
+          ALIAS="${KS_ALIAS:-upload}"
+          # use the key's real name when the alias secret doesn't match it
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KS_PASS -alias "$ALIAS" >/dev/null 2>&1; then
+            ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KS_PASS 2>/dev/null | awk -F, '/PrivateKeyEntry/{print $1; exit}')
+            test -n "$ALIAS" || { echo "Could not open the upload key: check UPLOAD_KEYSTORE_PASSWORD"; exit 1; }
+            echo "Using the key's own alias instead of the UPLOAD_KEY_ALIAS secret"
+          fi
           jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" \
-            -storepass:env KS_PASS -keypass:env KS_PASS app-release.aab "${KS_ALIAS:-upload}"
+            -storepass:env KS_PASS -keypass:env KS_PASS app-release.aab "$ALIAS"
           jarsigner -verify app-release.aab | tail -1
           rm -f "$RUNNER_TEMP/upload.jks"
 
@@ -97,3 +104,12 @@ jobs:
         with:
           name: trading-pro-file-${{ inputs.version_name }}-${{ inputs.version_code }}
           path: app-release.aab
+
+      # a copy on the 'aab' branch, for tools that can't download run artifacts
+      - name: Push the bundle to the aab branch
+        if: inputs.kind == 'play'
+        run: |
+          mkdir -p "$RUNNER_TEMP/aab" && cp app-release.aab "$RUNNER_TEMP/aab/trading-pro-file-${{ inputs.version_code }}.aab"
+          cd "$RUNNER_TEMP/aab" && git init -q -b aab && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Bundle ${{ inputs.version_name }} (${{ inputs.version_code }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" aab
