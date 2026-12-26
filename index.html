@@ -1251,7 +1251,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-26 · build 102</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-26 · build 103</p>
       </section>
     </div>
   </div>
@@ -1374,6 +1374,7 @@ service cloud.firestore {
         <h3 class="group-title" style="margin-top:14px">الأصناف والكميات (طن تقريبي)</h3>
         <div id="dn_items"></div>
         <button type="button" class="chip add" id="dn_addItem">+ إضافة صنف</button>
+        <p class="note" id="dnFromShip" hidden>الأصناف والكميات والبندل من الشحنة. لتغييرها عدّل الشحنة.</p>
         <p class="note">إذن التسليم لا فيه أسعار ولا بيانات الشراء.</p>
       </section>
       <section class="group">
@@ -1382,7 +1383,7 @@ service cloud.firestore {
       </section>
       <section class="group">
         <button class="btn" type="button" id="dnToShip">إنشاء شحنة بيع من هذا الإذن</button>
-        <p class="note">يفتح نموذج شحنة جديدة معبّأ بالعميل والسائق والأصناف، وتبقى الشحنة منفصلة عن الإذن.</p>
+        <p class="note" id="dnToShipN">يفتح نموذج شحنة جديدة معبّأ بالعميل والسائق والأصناف، وتبقى الشحنة منفصلة عن الإذن.</p>
         <button class="btn danger" type="button" id="dnDelete" style="margin-top:8px">حذف هذا الإذن</button>
       </section>
     </div>
@@ -1391,6 +1392,7 @@ service cloud.firestore {
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnDnPdf">حفظ PDF ومشاركته</button>
       <button class="btn" type="button" data-mail="dn" hidden>إرسال بالإيميل</button>
+      <button class="btn" type="button" data-wa="dn">إرسال واتساب</button>
       <button class="btn" type="button" id="btnDnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#dnDoc">طباعة</button>
     </div>
@@ -1432,6 +1434,7 @@ service cloud.firestore {
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnGrnPdf">حفظ PDF ومشاركته</button>
       <button class="btn" type="button" data-mail="grn" hidden>إرسال بالإيميل</button>
+      <button class="btn" type="button" data-wa="grn">إرسال واتساب</button>
       <button class="btn" type="button" id="btnGrnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#grnDoc">طباعة</button>
     </div>
@@ -2788,6 +2791,8 @@ service cloud.firestore {
       '<div class="tools-grid">' +
         '<button class="btn" type="button" id="btnEdit">' + ICO.edit + '<span>تعديل</span></button>' +
         '<button class="btn" type="button" id="btnDup">' + ICO.dup + '<span>تكرار</span></button>' +
+        '<button class="btn" type="button" id="btnDetDN">' + ICO.doc + '<span>إذن التسليم</span></button>' +
+        (c.sold ? '<button class="btn sale" type="button" id="btnDetGRN">' + ICO.doc + '<span>GRN</span></button>' : '') +
         '<button class="btn" type="button" id="btnWa">' + ICO.wa + '<span>واتساب</span></button>' +
         (r.driverPhone ? '<button class="btn" type="button" id="btnCall">' + ICO.call + '<span>اتصال بالسائق</span></button>' : '') +
         '<button class="btn" type="button" id="btnReport">' + ICO.rep + '<span>تقرير الربح</span></button>' +
@@ -3048,6 +3053,7 @@ service cloud.firestore {
         '<div class="item-head"><b>الصنف ' + (i + 1) + '</b>' + (formItems.length > 1 ? '<button type="button" class="link-btn" data-rm="' + i + '">حذف الصنف</button>' : '') + '</div>' +
         '<div class="field"><label for="it_name_' + i + '">اسم الصنف</label><input id="it_name_' + i + '" data-k="name" type="text" list="metals" dir="auto" value="' + esc(it.name) + '" placeholder="Al-6063 painted"></div>' +
         '<div class="field"><label for="it_weight_' + i + '">الوزن</label><div class="money"><input id="it_weight_' + i + '" data-k="weight" type="text" inputmode="decimal" placeholder="0" value="' + esc(it.weight) + '"><select data-k="unit" aria-label="وحدة الوزن"><option value="ton"' + (it.unit === 'ton' ? ' selected' : '') + '>طن</option><option value="kg"' + (it.unit === 'kg' ? ' selected' : '') + '>كجم</option></select></div></div>' +
+        '<div class="field"><label for="it_bdl_' + i + '">عدد البندل (لإذن التسليم)</label><input id="it_bdl_' + i + '" class="ltr" data-k="bundles" type="text" inputmode="numeric" placeholder="0" value="' + esc(it.bundles || '') + '"></div>' +
         '<div class="row">' +
         '<div class="field fin"><label for="it_buy_' + i + '">' + bl + '</label><input id="it_buy_' + i + '" class="ltr" data-k="buy" type="text" inputmode="decimal" placeholder="0" value="' + esc(it.buy) + '"></div>' +
         '<div class="field sale"><label for="it_sell_' + i + '">' + sl + '</label><input id="it_sell_' + i + '" class="ltr" data-k="sell" type="text" inputmode="decimal" placeholder="0" value="' + esc(it.sell) + '"></div>' +
@@ -3085,7 +3091,7 @@ service cloud.firestore {
       if (r.transport === 'sea') setTransport('sea');
       formItems = r.items.map(function (it) {
         var u = it.unit || 'ton', w = u === 'ton' ? (it.weightKg || 0) / 1000 : (it.weightKg || 0);
-        return { name: it.name || '', unit: u, weight: w ? String(+w.toFixed(3)) : '', buy: it.buy ? String(it.buy) : '', sell: it.sell ? String(it.sell) : '', buyF: it.buyF || '', sellF: it.sellF || '', iid: it.iid || '' };
+        return { name: it.name || '', unit: u, weight: w ? String(+w.toFixed(3)) : '', buy: it.buy ? String(it.buy) : '', sell: it.sell ? String(it.sell) : '', buyF: it.buyF || '', sellF: it.sellF || '', iid: it.iid || '', bundles: it.bundles ? String(it.bundles) : '' };
       });
       touched = { buy: 1, sell: 1, tax: 1 };
       priceMode = r.mode || 'ton';
@@ -3104,7 +3110,7 @@ service cloud.firestore {
     }
     if (!r && pre) {
       setPick('f_customer', pre.customer || ''); setVal('f_driver', pre.driver || ''); setVal('f_plate', pre.plate || ''); setVal('f_driverPhone', pre.phone || '');
-      if (pre.items && pre.items.length) formItems = pre.items.map(function (x) { var it = newItem(x.name); it.weight = x.tons || ''; return it; });
+      if (pre.items && pre.items.length) formItems = pre.items.map(function (x) { var it = newItem(x.name); it.weight = x.tons || ''; it.bundles = x.bundles || ''; return it; });
     }
     syncTaxRow(); updateCustHint();
     setMode(priceMode);
@@ -3116,6 +3122,7 @@ service cloud.firestore {
     var o = { name: (it.name || '').trim(), unit: it.unit, weightKg: it.unit === 'ton' ? w * 1000 : w, buy: num(it.buy), sell: num(it.sell) };
     if (it.buyF && num(it.buy)) o.buyF = it.buyF; if (it.sellF && num(it.sell)) o.sellF = it.sellF;
     if (it.iid) o.iid = it.iid;
+    if (num(it.bundles) > 0) o.bundles = Math.round(num(it.bundles));
     return o;
   }
   function readForm() {
@@ -3668,11 +3675,14 @@ service cloud.firestore {
     dnDraft = {
       no: d.no || nextDnNo(), date: d.date || todayStr(),
       to: d.to || cu.name || r.customer || '', addr: d.addr || cu.addr || '', att: d.att || cu.att || '',
-      driver: d.driver != null ? d.driver : (r.driver || ''), phone: d.phone != null ? d.phone : (r.driverPhone || ''), plate: d.plate != null ? d.plate : (r.plate || ''),
+      driver: r.driver || '', phone: r.driverPhone || '', plate: r.plate || '',
       instr: d.instr != null ? d.instr : (cu.delivery || ''), isNew: !d.no, autoKey: cKey(d.to || cu.name || r.customer)
     };
-    dnDraft.items = r.items.map(function (it) { return { name: it.name || '', tons: it.weightKg ? String(+(itemTons(it)).toFixed(3)) : '' }; });
-    if (!dnDraft.items.length) dnDraft.items = [{ name: '', tons: '' }];
+    dnDraft.items = r.items.map(function (it) { return { name: it.name || '', tons: it.weightKg ? String(+(itemTons(it)).toFixed(3)) : '', bundles: it.bundles ? String(it.bundles) : '' }; });
+    if (!dnDraft.items.length) dnDraft.items = [{ name: '', tons: '', bundles: '' }];
+    dnDraft.full = !r.dnOnly;
+    $('#dnToShip').hidden = $('#dnToShipN').hidden = $('#dnDelete').hidden = dnDraft.full;
+    $('#dn_addItem').hidden = dnDraft.full; $('#dnFromShip').hidden = !dnDraft.full;
     drawDnItems();
     setVal('dn_no', dnDraft.no); setVal('dn_date', dnDraft.date); setVal('dn_to', dnDraft.to); setVal('dn_addr', dnDraft.addr); setVal('dn_att', dnDraft.att);
     setVal('dn_driver', dnDraft.driver); setVal('dn_phone', dnDraft.phone); setVal('dn_plate', dnDraft.plate); setVal('dn_instr', dnDraft.instr);
@@ -3690,14 +3700,17 @@ service cloud.firestore {
       var i = +row.getAttribute('data-di'); if (!dnDraft.items[i]) return;
       dnDraft.items[i].name = row.querySelector('[data-dk=name]').value.trim();
       dnDraft.items[i].tons = row.querySelector('[data-dk=tons]').value.trim();
+      dnDraft.items[i].bundles = row.querySelector('[data-dk=bundles]').value.trim();
     });
   }
   function drawDnItems() {
+    var ro = dnDraft.full ? ' readonly' : '';
     $('#dn_items').innerHTML = dnDraft.items.map(function (it, i) {
       return '<div class="row" data-di="' + i + '" style="align-items:end;margin-bottom:8px">' +
-        '<div class="field" style="flex:2"><label>الصنف</label><input type="text" dir="auto" list="metals" data-dk="name" value="' + esc(it.name) + '"></div>' +
-        '<div class="field" style="flex:1"><label>طن</label><input type="text" inputmode="decimal" class="ltr" data-dk="tons" value="' + esc(it.tons) + '"></div>' +
-        (dnDraft.items.length > 1 ? '<button type="button" class="chip" data-ddel="' + i + '" aria-label="حذف الصنف">×</button>' : '') + '</div>';
+        '<div class="field" style="flex:2"><label>الصنف</label><input type="text" dir="auto" list="metals" data-dk="name" value="' + esc(it.name) + '"' + ro + '></div>' +
+        '<div class="field" style="flex:1"><label>طن</label><input type="text" inputmode="decimal" class="ltr" data-dk="tons" value="' + esc(it.tons) + '"' + ro + '></div>' +
+        '<div class="field" style="flex:1"><label>بندل</label><input type="text" inputmode="numeric" class="ltr" data-dk="bundles" value="' + esc(it.bundles || '') + '"' + ro + '></div>' +
+        (dnDraft.items.length > 1 && !dnDraft.full ? '<button type="button" class="chip" data-ddel="' + i + '" aria-label="حذف الصنف">×</button>' : '') + '</div>';
     }).join('');
   }
   function findDriver(id) { return (state.settings.drivers || []).find(function (d) { return d.id === id; }) || null; }
@@ -3759,13 +3772,12 @@ service cloud.firestore {
     var nl = String.fromCharCode(10);
     var addr = String(dnDraft.addr || '').split(nl).map(function (x) { return x.trim(); }).filter(Boolean).join(', ');
     var toLine = esc(dnDraft.to) + (addr ? ', ' + esc(addr) : '');
-    var drv = (dnDraft.driver || '') + (dnDraft.phone ? '/' + dnDraft.phone : '');
-    var items = dnDraft.items.filter(function (it) { return it.name; }).map(function (it) { return { name: it.name, t: num(it.tons) }; });
-    if (!items.length) items = [{ name: '', t: 0 }];
+    var items = dnDraft.items.filter(function (it) { return it.name; }).map(function (it) { return { name: it.name, t: num(it.tons), b: Math.round(num(it.bundles)) }; });
+    if (!items.length) items = [{ name: '', t: 0, b: 0 }];
     var rows = items.map(function (it, i) {
       return '<tr' + (i === items.length - 1 ? ' class="last"' : '') + '>' +
         (i === 0 ? '<td class="c" rowspan="' + items.length + '">1</td><td class="c" rowspan="' + items.length + '">' + esc(dnDraft.plate) + '</td>' : '') +
-        '<td class="c" dir="auto">' + esc(it.name) + '</td><td class="q">' + (it.t ? String(+it.t.toFixed(3)) : '') + '</td></tr>';
+        '<td class="c" dir="auto">' + esc(it.name) + '</td><td class="c">' + (it.b || '') + '</td><td class="q">' + (it.t ? String(+it.t.toFixed(3)) : '') + '</td></tr>';
     }).join('');
     return '<div class="dn-head"><div class="dn-logo">' + (logo ? '<img src="' + logo + '" alt="">' : '') + '</div><div class="dn-co">' +
       '<div class="n1">' + esc(co.name || '') + '</div>' + (co.nameAr ? '<div class="arn ar">' + esc(co.nameAr) + '</div>' : '') +
@@ -3776,8 +3788,9 @@ service cloud.firestore {
       '<div class="dn-meta"><span>Date: <b>' + esc(dateDash(dnDraft.date)) + '</b></span><span>Ref: <b>' + esc(dnDraft.no) + '</b></span></div>' +
       '<p>Dear Sir,</p>' +
       '<p>Please be informed that we are delivering the following materials to ' + esc(dnDraft.to) + ':</p>' +
-      '<p>Driver Name: <b><i dir="auto">' + esc(drv) + '</i></b></p>' +
-      '<table><thead><tr><th style="width:8%">SN</th><th style="width:20%">TRUCK NO</th><th style="width:40%">DESCRIPTION</th><th style="width:32%">QTY - MT- APPROX</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p>Driver Name: <b><i dir="auto">' + esc(dnDraft.driver || '') + '</i></b>' + (dnDraft.phone ? ' &nbsp;·&nbsp; Driver Mobile: <b dir="ltr">' + esc(dnDraft.phone) + '</b>' : '') + '</p>' +
+      '<table><thead><tr><th style="width:7%">SN</th><th style="width:18%">TRUCK NO</th><th style="width:35%">DESCRIPTION</th><th style="width:14%">BUNDLES</th><th style="width:26%">QTY - MT- APPROX</th></tr></thead><tbody>' + rows +
+      (items.some(function (x) { return x.b; }) || items.length > 1 ? '<tr class="last"><td class="c" colspan="3"><b>TOTAL</b></td><td class="c"><b>' + (items.reduce(function (a, x) { return a + x.b; }, 0) || '') + '</b></td><td class="q"><b>' + String(+items.reduce(function (a, x) { return a + x.t; }, 0).toFixed(3)) + '</b></td></tr>' : '') + '</tbody></table>' +
       (dnDraft.instr ? '<p>Delivery Instructions:<br><span dir="auto">' + esc(dnDraft.instr) + '</span></p>' : '') +
       '<p>We appreciate your prompt attention to this matter and look forward to doing business with you in the future.</p>' +
       '<p>Sincerely,</p><p><b>For ' + esc(co.name || '') + '</b></p>' +
@@ -3800,11 +3813,14 @@ service cloud.firestore {
     if (!find(dnId) && !(dnDraft.to || dnDraft.driver || dnDraft.plate || dnDraft.items.some(function (x) { return x.name; }))) return;
     var r2 = clone(r);
     var oldItems = r.items || [];
-    r2.items = dnDraft.items.filter(function (x) { return x.name || x.tons; }).map(function (x, i) {
-      var o = oldItems[i] || {};
-      return { name: x.name, unit: o.unit || 'ton', weightKg: num(x.tons) * 1000, buy: o.buy || 0, sell: o.sell || 0 };
-    });
-    if (!r2.items.length) r2.items = [{ name: '', unit: 'ton', weightKg: 0, buy: 0, sell: 0 }];
+    if (r.dnOnly) {
+      r2.items = dnDraft.items.filter(function (x) { return x.name || x.tons; }).map(function (x, i) {
+        var o = oldItems[i] || {}, it = { name: x.name, unit: o.unit || 'ton', weightKg: num(x.tons) * 1000, buy: o.buy || 0, sell: o.sell || 0 };
+        if (num(x.bundles) > 0) it.bundles = Math.round(num(x.bundles));
+        return it;
+      });
+      if (!r2.items.length) r2.items = [{ name: '', unit: 'ton', weightKg: 0, buy: 0, sell: 0 }];
+    }
     if (!r2.customer) r2.customer = dnDraft.to;
     r2.dn = { no: dnDraft.no, date: dnDraft.date, to: dnDraft.to, addr: dnDraft.addr, att: dnDraft.att, driver: dnDraft.driver, phone: dnDraft.phone, plate: dnDraft.plate, instr: dnDraft.instr };
     r2.driver = dnDraft.driver; r2.driverPhone = dnDraft.phone; r2.plate = dnDraft.plate;
@@ -4109,6 +4125,8 @@ service cloud.firestore {
     if (e.target.closest('#detAiWa')) { sendMsgWa(); return; }
     if (e.target.closest('#btnReport')) { openReport(detailId); return; }
     if (e.target.closest('#btnInvoice')) { openInvoice(detailId); return; }
+    if (e.target.closest('#btnDetDN')) { openDN(detailId); return; }
+    if (e.target.closest('#btnDetGRN')) { openGRN(detailId); return; }
     var dc = e.target.closest('[data-doc]'); if (dc) { toggleDoc(detailId, dc.getAttribute('data-doc'), dc.checked); return; }
     var tk = e.target.closest('[data-track]'); if (tk) { window.open(tk.getAttribute('data-track'), '_blank'); return; }
     if (e.target.closest('#btnPack')) { openPacking(detailId); return; }
@@ -4931,6 +4949,31 @@ service cloud.firestore {
     doc: { prep: async function () { return true; }, canvas: function () { return canvasOf('#docDoc'); },
       file: function () { return docFile || 'Document.pdf'; }, title: function () { return String(docFile || 'Document').replace(/\.pdf$/i, '').replace(/-/g, ' '); }, cust: function () { return ['', 'sell']; } }
   };
+  /* build 103: send the delivery note or GRN on WhatsApp. A web page cannot attach a file to a chosen chat,
+     so on a phone the PDF goes to the share sheet (pick WhatsApp, then the chat); elsewhere the PDF is saved and
+     WhatsApp opens on the customer's number for the user to attach it. */
+  async function sendWa(kind, btn) {
+    var d = MAIL_DOCS[kind]; if (!d) return;
+    try { if ((await d.prep()) === false) return; } catch (e) { toast('تعذّر حفظ المستند'); return; }
+    var co = state.settings.company || {}, title = d.title(), name = d.file(), cu = d.cust(), c = mailCustFor(cu[0], cu[1]) || {};
+    var text = 'Dear Sir,\nPlease find attached ' + title + '.' + (co.name ? '\n' + co.name : '');
+    if (btn) btn.disabled = true;
+    try {
+      var blob = pdfBlobOf(await d.canvas(), title), file = null;
+      try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) { file = null; }
+      var can = false; try { can = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
+      if (can) {
+        try { await navigator.share({ files: [file], text: text }); logAct('واتساب ' + title, c.name || ''); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; await saveFile({ filename: name, data: blob }); return; }
+      }
+      await saveFile({ filename: name, data: blob });
+      var ph = String(c.phone || '').replace(/\D/g, '');
+      window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(text), '_blank');
+      logAct('واتساب ' + title, c.name || '');
+    } catch (e) { toast('تعذّر تجهيز الملف'); }
+    finally { if (btn) btn.disabled = false; }
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-wa]'); if (b) sendWa(b.getAttribute('data-wa'), b); });
   function mailCustFor(name, type) { return findCust(name, type) || findCust(name, type === 'buy' ? 'sell' : 'buy'); }
   function drawMailList() {
     var c = state.customers.find(function (x) { return x.id === $('#ml_cust').value; }), em = (c && c.emails) || [];
@@ -5890,6 +5933,7 @@ service cloud.firestore {
     function sv(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
     return { edit: sv('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>'), dup: sv('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
       wa: sv('<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6L4 20z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5"/>'), call: sv('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>'),
+      doc: sv('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
       rep: sv('<path d="M5 20V10M12 20V4M19 20v-7"/>'), ai: sv('<path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>') };
   })();
   function detHero(r, c, b) {
