@@ -848,6 +848,14 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
           <div class="field"><label for="f_wbIn">ميزان الاستلام عند العميل (كجم)</label><input id="f_wbIn" type="text" inputmode="decimal" class="ltr" placeholder="0"></div>
         </div>
         <span class="hint" id="h_wb"></span>
+        <div id="grpTr">
+          <div class="row">
+            <div class="field"><label for="f_trFull">وزن التريلا فول عند الوصول (كجم)</label><input id="f_trFull" type="text" inputmode="decimal" class="ltr" placeholder="0"></div>
+            <div class="field"><label for="f_trEmpty">وزن التريلا فاضية بعد التنزيل (كجم)</label><input id="f_trEmpty" type="text" inputmode="decimal" class="ltr" placeholder="0"></div>
+          </div>
+          <div class="field"><label for="f_trWaste">وزن الهدر WASTE (كجم)</label><input id="f_trWaste" type="text" inputmode="decimal" class="ltr" placeholder="0"></div>
+          <span class="hint">اختياري. الأوزان التلاتة تطلع على الـ GRN.</span>
+        </div>
         <div class="row" id="grpImp">
           <div class="field"><label for="f_declNo">رقم البيان الجمركي (استيراد)</label><input id="f_declNo" type="text" class="ltr"></div>
           <div class="field"><label for="f_cval">القيمة الجمركية بالدرهم</label><input id="f_cval" type="text" inputmode="decimal" class="ltr" placeholder="0"></div>
@@ -1242,7 +1250,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 99</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-26 · build 101</p>
       </section>
     </div>
   </div>
@@ -2554,7 +2562,7 @@ service cloud.firestore {
   /* ---------- list + summary ---------- */
   async function dupShip(id) {
     var r = find(id); if (!r) return;
-    var n = clone(r); n.id = uid(); n.createdAt = Date.now(); n.date = todayStr(); delete n.inv; delete n.dn; delete n.sample; delete n.payments; ['grn', 'supPays', 'containers', 'docs', 'ref', 'booking', 'etd', 'eta', 'expDecl', 'declNo', 'wbOut', 'wbIn', 'plate'].forEach(function (k) { delete n[k]; });
+    var n = clone(r); n.id = uid(); n.createdAt = Date.now(); n.date = todayStr(); delete n.inv; delete n.dn; delete n.sample; delete n.payments; ['grn', 'supPays', 'containers', 'docs', 'ref', 'booking', 'etd', 'eta', 'expDecl', 'declNo', 'wbOut', 'wbIn', 'trFull', 'trEmpty', 'trWaste', 'plate'].forEach(function (k) { delete n[k]; });
     try {
       await putShip(n); if (!find(n.id)) state.ship.push(norm(n));
       detailId = n.id; renderDetail(); render(); toast('تم نسخ الشحنة بتاريخ اليوم، عدّل ما يلزم');
@@ -2765,7 +2773,7 @@ service cloud.firestore {
       '<div><dt>المورّد</dt><dd>' + esc(r.supplier || '—') + '</dd></div>' +
       '<div><dt>العميل</dt><dd>' + esc(r.customer || '—') + '</dd></div>' +
       '</dl>' +
-      wbHtml(r) + importHtml(r) + shipExtraHtml(r) + photosHtml(r) +
+      trHtml(r) + wbHtml(r) + importHtml(r) + shipExtraHtml(r) + photosHtml(r) +
       (r.note ? '<p class="note">ملاحظات: ' + esc(r.note) + '</p>' : '') +
       '<button class="btn danger det-del" type="button" id="btnDelete">حذف الشحنة</button>';
     var detMoneyX = '<dl class="dl fin">' +
@@ -3037,7 +3045,7 @@ service cloud.firestore {
       setVal('f_customs', r.customs.amt ? String(r.customs.amt) : ''); setVal('f_customsCur', r.customs.cur || b);
       setVal('f_other', r.other.amt ? String(r.other.amt) : ''); setVal('f_otherCur', r.other.cur || b);
       setVal('f_note', r.note);
-      setVal('f_wbOut', r.wbOut || ''); setVal('f_wbIn', r.wbIn || ''); setVal('f_qded', r.qded || ''); $('#f_supTrack').checked = !!r.supTrack; setVal('f_supDue', r.supDue || ''); setVal('f_declNo', r.declNo || ''); setVal('f_cval', r.cval || '');
+      setVal('f_wbOut', r.wbOut || ''); setVal('f_wbIn', r.wbIn || ''); setVal('f_trFull', r.trFull || ''); setVal('f_trEmpty', r.trEmpty || ''); setVal('f_trWaste', r.trWaste || ''); setVal('f_qded', r.qded || ''); $('#f_supTrack').checked = !!r.supTrack; setVal('f_supDue', r.supDue || ''); setVal('f_declNo', r.declNo || ''); setVal('f_cval', r.cval || '');
       ['incoterm', 'hs', 'etd', 'eta', 'expDecl', 'booking', 'vessel', 'pol', 'pod', 'fwd', 'flight', 'pieces', 'apol', 'apod', 'chw', 'border'].forEach(function (k) { setVal('f_' + k, r[k] || ''); });
       formContainers = (r.containers || []).map(function (c) { return { no: c.no || '', seal: c.seal || '', size: c.size || '40HC', net: c.net ? String(c.net) : '', gross: c.gross ? String(c.gross) : '' }; });
       if (!formContainers.length && r.transport === 'sea' && r.plate) formContainers = [{ no: r.plate, seal: '', size: '40HC', net: '', gross: '' }];
@@ -3055,7 +3063,7 @@ service cloud.firestore {
       setVal('f_buyCur', cc() === 'AE' ? 'QAR' : LC()); setVal('f_sellCur', LC()); setVal('f_tax', homeTax()); setVal('f_vat', String(C().vat || 0));
       setVal('f_ship', ''); setVal('f_shipCur', b); setVal('f_customs', ''); setVal('f_customsCur', b);
       setVal('f_other', ''); setVal('f_otherCur', b); setVal('f_note', '');
-      setVal('f_wbOut', ''); setVal('f_wbIn', ''); setVal('f_qded', ''); $('#f_supTrack').checked = true; setVal('f_supDue', ''); setVal('f_declNo', ''); setVal('f_cval', '');
+      setVal('f_wbOut', ''); setVal('f_wbIn', ''); setVal('f_trFull', ''); setVal('f_trEmpty', ''); setVal('f_trWaste', ''); setVal('f_qded', ''); $('#f_supTrack').checked = true; setVal('f_supDue', ''); setVal('f_declNo', ''); setVal('f_cval', '');
       ['incoterm', 'hs', 'etd', 'eta', 'expDecl', 'booking', 'vessel', 'pol', 'pod', 'fwd', 'flight', 'pieces', 'apol', 'apod', 'chw', 'border'].forEach(function (k) { setVal('f_' + k, ''); });
       formContainers = [];
       formItems = [newItem('')];
@@ -3089,7 +3097,7 @@ service cloud.firestore {
       taxMode: tax, vatRate: tax === 'rate' ? Math.max(0, num($('#f_vat').value)) : 0,
       ship: line('f_ship', 'f_shipCur'), customs: line('f_customs', 'f_customsCur'), other: line('f_other', 'f_otherCur'),
       note: $('#f_note').value.trim(),
-      wbOut: num($('#f_wbOut').value), wbIn: num($('#f_wbIn').value), qded: Math.min(99, Math.max(0, num($('#f_qded').value))),
+      wbOut: num($('#f_wbOut').value), wbIn: num($('#f_wbIn').value), trFull: num($('#f_trFull').value), trEmpty: num($('#f_trEmpty').value), trWaste: num($('#f_trWaste').value), qded: Math.min(99, Math.max(0, num($('#f_qded').value))),
       supTrack: $('#f_supTrack').checked, supDue: $('#f_supDue').value,
       declNo: $('#f_declNo').value.trim(), cval: num($('#f_cval').value),
       incoterm: $('#f_incoterm').value, hs: $('#f_hs').value.trim(), etd: $('#f_etd').value, eta: $('#f_eta').value, expDecl: $('#f_expDecl').value.trim(),
@@ -3152,7 +3160,7 @@ service cloud.firestore {
     formTransport = TRANSPORT[t] ? t : 'land';
     [['land', 'trLand'], ['sea', 'trSea'], ['air', 'trAir']].forEach(function (p) { $('#' + p[1]).setAttribute('aria-pressed', String(p[0] === formTransport)); });
     $('#grpDriver').hidden = formTransport !== 'land';
-    $('#grpPlate').hidden = formTransport === 'air';
+    $('#grpPlate').hidden = formTransport === 'air'; $('#grpTr').hidden = formTransport === 'air';
     $('#lbl_plate').textContent = formTransport === 'sea' ? 'رقم الحاوية' : 'رقم اللوحة / التريلا';
     $('#lbl_carrier').textContent = formTransport === 'sea' ? 'خط الشحن / السفينة' : formTransport === 'air' ? 'شركة الطيران' : 'الشركة الناقلة';
     $('#lbl_ref').textContent = formTransport === 'sea' ? 'رقم البوليصة (B/L)' : formTransport === 'air' ? 'رقم الشحنة الجوية (AWB)' : 'رقم بوليصة النقل (CMR)';
@@ -3195,7 +3203,7 @@ service cloud.firestore {
     if (old && old.payments) r.payments = old.payments;
     if (old && old.grn) r.grn = old.grn;
     if (old && old.supPays) r.supPays = old.supPays;
-    if (!r.wbOut) delete r.wbOut; if (!r.wbIn) delete r.wbIn; if (!r.qded) delete r.qded; if (!r.supTrack) { delete r.supTrack; } if (!r.supDue) delete r.supDue; if (!r.declNo) delete r.declNo; if (!r.cval) delete r.cval;
+    if (!r.wbOut) delete r.wbOut; if (!r.wbIn) delete r.wbIn; ['trFull', 'trEmpty', 'trWaste'].forEach(function (k) { if (!(r[k] > 0)) delete r[k]; }); if (!r.qded) delete r.qded; if (!r.supTrack) { delete r.supTrack; } if (!r.supDue) delete r.supDue; if (!r.declNo) delete r.declNo; if (!r.cval) delete r.cval;
     ['incoterm', 'hs', 'etd', 'eta', 'expDecl', 'booking', 'vessel', 'pol', 'pod', 'fwd', 'flight', 'pieces', 'apol', 'apod', 'chw', 'border'].forEach(function (k) { if (!r[k]) delete r[k]; });
     if (r.containers && r.containers.length) { if (r.transport === 'sea') r.plate = r.containers[0].no; } else delete r.containers;
     if (old && old.docs) r.docs = old.docs;
@@ -4256,6 +4264,7 @@ service cloud.firestore {
     });
     saved.forEach(function (x) { if (x.extra && (String(x.name || '').trim() || x.qty)) items.push({ name: x.name, inv: 0, qty: String(x.qty || ''), own: true, wasteKg: grnKgOf(x), extra: true }); });
     if (!items.length) items.push({ name: '', inv: 0, qty: '', own: true, wasteKg: '', extra: true });
+    if (r.trWaste && items.length === 1 && !num(items[0].wasteKg)) items[0].wasteKg = String(r.trWaste);
     grnDraft = {
       no: g.no || nextGrnNo(), date: g.date || inv.date || todayStr(),
       to: g.sup ? g.to : (r.supplier || ''), plate: g.plate != null ? g.plate : (r.plate || ''),
@@ -4265,7 +4274,8 @@ service cloud.firestore {
     grnDraft.addr = g.sup && g.addr != null ? g.addr : (sc.addr || '');
     setVal('g_no', grnDraft.no); setVal('g_date', grnDraft.date); setVal('g_to', grnDraft.to); setVal('g_addr', grnDraft.addr); setVal('g_plate', grnDraft.plate); setVal('g_note', grnDraft.note);
     fillGrnInv(id);
-    $('#grnFrom').textContent = 'العميل في الفاتورة: ' + (inv.buyer || r.customer || '—') + ' · ' + dateDash(grnDraft.invDate) + (r.supplier ? '' : ' · لا يوجد مورّد مسجّل في هذه الشحنة، اكتب اسمه.');
+    $('#grnFrom').textContent = 'العميل في الفاتورة: ' + (inv.buyer || r.customer || '—') + ' · ' + dateDash(grnDraft.invDate) + (r.supplier ? '' : ' · لا يوجد مورّد مسجّل في هذه الشحنة، اكتب اسمه.') +
+      (r.trFull || r.trEmpty ? ' · وزن التريلا فول وفاضية يُؤخذ من بيانات الشحنة.' : '') + (r.trWaste && grnDraft.items.length > 1 ? ' · وزن الهدر بالشحنة ' + fmt(r.trWaste, 0) + ' كجم، وزّعه على الأصناف.' : '');
     drawGrnItems();
     closeSheet('#sheetDetail'); closeSheet('#sheetInvoice');
     openSheet('#sheetGRN');
@@ -4328,7 +4338,9 @@ service cloud.firestore {
       '<div class="dn-title">Goods Received Note (GRN)</div>' +
       '<div class="grn-meta"><span>GRN No: <b>' + esc(d.no) + '</b></span><span>Date: <b>' + esc(dateDash(d.date)) + '</b></span>' +
       
-      (d.plate ? '<span>Truck / Container No: <b dir="auto">' + esc(d.plate) + '</b></span>' : '') + '</div>' +
+      (d.plate ? '<span>Truck / Container No: <b dir="auto">' + esc(d.plate) + '</b></span>' : '') +
+      (r.trFull ? '<span>Trailer weight (full): <b>' + grnKg(r.trFull) + ' kg</b></span>' : '') +
+      (r.trEmpty ? '<span>Trailer weight (after offloading): <b>' + grnKg(r.trEmpty) + ' kg</b></span>' : '') + '</div>' +
       '<div class="grn-parties"><div><small>To: Supplier</small><b dir="auto">' + esc(d.to) + '</b>' + (addr ? '<div dir="auto">' + esc(addr) + '</div>' : '') + '</div>' +
       '<div><small>Received by</small><b>' + esc(co.name || '') + '</b>' + (co.addr ? '<div>' + esc(co.addr) + '</div>' : '') + '</div></div>' +
       '<p>Dear Sir,</p><p>We confirm receipt of the following materials. The net quantity is the received weight less the waste found on receipt:</p>' +
@@ -4615,6 +4627,12 @@ service cloud.firestore {
   function showSupplier(n) { state.view = 'ships'; state.filter = 'all'; state.q = n; var q = $('#q'); if (q) q.value = n; render(); var l = $('#list'); if (l) l.scrollIntoView({ block: 'start' }); }
   $('#moneyCard').addEventListener('click', function (e) { var b = e.target.closest('[data-supshow]'); if (b) showSupplier(b.getAttribute('data-supshow')); });
 
+  /* build 101: trailer weight full on arrival, empty after offloading, and waste (kg), entered on the shipment and shown on the GRN */
+  function trHtml(r) {
+    if (!(r.trFull || r.trEmpty || r.trWaste)) return '';
+    var row = function (t, v) { return v ? '<div><dt>' + t + '</dt><dd>' + numSpan(fmt(v, 0) + ' كجم') + '</dd></div>' : ''; };
+    return '<dl class="dl">' + row('وزن التريلا فول', r.trFull) + row('وزن التريلا فاضية', r.trEmpty) + row('وزن الهدر', r.trWaste) + '</dl>';
+  }
   /* 4) weighbridge difference and a claim to the supplier */
   function wbInfo(r) {
     var o = +r.wbOut || 0, n = +r.wbIn || 0; if (!(o > 0) || !(n > 0)) return null;
@@ -6691,6 +6709,8 @@ service cloud.firestore {
   Object.keys(I18X).forEach(function (k) { if (!I18N[k]) I18N[k] = I18X[k]; });
   var I18X7 = {"الوزن الكلي (طن)": "Total weight (t)", "WASTE (كجم)": "WASTE (kg)", "مثال: 100": "e.g. 100", "الـ WASTE أكبر من الوزن": "WASTE is more than the weight", "الوزن الكلي يؤخذ تلقائياً من وزن البيع (بالطن). اكتب وزن الـ WASTE بالكيلو لكل صنف، فيُخصم ويظهر الصافي، مثلاً 15 طن و100 كجم = 14.900 طن.": "The total weight comes from the sale weight (in tons). Enter the WASTE in kg for each item; it is deducted and the net is shown, e.g. 15 t and 100 kg = 14.900 t.", "الوزن الكلي يؤخذ تلقائياً من وزن البيع (بالطن). اكتب وزن الـ WASTE بالكيلو لكل صنف، فيُخصم ويظهر الصافي، مثلاً 15 طن و100 كجم = 14.900 طن. رقم الفاتورة الضريبية لا يظهر في الـ GRN.": "The total weight comes from the sale weight (in tons). Enter the WASTE in kg for each item; it is deducted and the net is shown, e.g. 15 t and 100 kg = 14.900 t. The tax invoice number does not appear on the GRN.", "كجم": "kg"};
   Object.keys(I18X7).forEach(function (k) { if (!I18N[k]) I18N[k] = I18X7[k]; });
+  var I18X8 = {"وزن التريلا فول عند الوصول (كجم)": "Trailer weight full, on arrival (kg)", "وزن التريلا فاضية بعد التنزيل (كجم)": "Trailer weight empty, after offloading (kg)", "وزن الهدر WASTE (كجم)": "Waste weight (kg)", "اختياري. الأوزان التلاتة تطلع على الـ GRN.": "Optional. All three weights show on the GRN.", "وزن التريلا فول": "Trailer weight full", "وزن التريلا فاضية": "Trailer weight empty", "وزن الهدر": "Waste weight"};
+  Object.keys(I18X8).forEach(function (k) { if (!I18N[k]) I18N[k] = I18X8[k]; });
   var I18X6 = {"درهم": "AED", "ذكاء مجاني": "Free AI", "بدون مفتاح يعمل المساعد بالذكاء الصناعي المجاني (Cloudflare)، ويفهم الأصناف والأسعار والعميل والتسليم والدفع من كلامك، حتى لو كتبتها سطراً سطراً. المفتاح اختياري لصياغة أدق.": "Without a key the assistant uses the free AI (Cloudflare). It understands items, prices, customer, delivery and payment from your text, even line by line. A key is optional for more precise wording."};
   Object.keys(I18X6).forEach(function (k) { if (!I18N[k]) I18N[k] = I18X6[k]; });
   var I18X5 = {"حذف الحساب وكل البيانات نهائياً": "Delete account and all data permanently", "سياسة الخصوصية": "Privacy policy", "طلب حذف الحساب": "Account deletion request", "الدعم": "Support", "إبلاغ عن رد غير مناسب أو خاطئ": "Report an inappropriate or wrong answer", "مسح كل البيانات من هذا الجهاز": "Erase all data from this device"};
