@@ -1,6 +1,6 @@
 // Run: node tests/mail.test.mjs   (the /api/mail/send checks, with Google faked)
 import assert from 'assert';
-import { checkMessage, buildMime, send } from '../mail.js';
+import { checkMessage, buildMime, send, NO_REPLY } from '../mail.js';
 import { b64url, b64urlJson } from '../billing.js';
 
 const PDF = Buffer.from('%PDF-1.4\n%test\n').toString('base64');
@@ -14,10 +14,12 @@ assert.strictEqual(checkMessage({ ...ok, to: ['x@y.com\r\nBcc: z@z.com'] }).erro
 assert.strictEqual(checkMessage({ ...ok, to: Array.from({ length: 11 }, (_, i) => i + '@x.com') }).error, 'too_many_recipients');
 assert.strictEqual(checkMessage({ ...ok, pdf: Buffer.from('<html>').toString('base64') }).error, 'bad_file');
 
-const mime = buildMime(m, 'noreply@technotouch.info', 'gm@technotouch.info', 'BND', new Date(Date.UTC(2026, 11, 26)));
+const mime = buildMime(m, 'noreply@technotouch.info', 'BND', new Date(Date.UTC(2026, 11, 26)));
 const head = mime.split('\r\n\r\n')[0];
 assert.ok(head.includes('From: "=?UTF-8?B?'), 'Arabic sender name is encoded');
-assert.ok(head.includes('<noreply@technotouch.info>') && head.includes('Reply-To: gm@technotouch.info'));
+assert.ok(head.includes('<noreply@technotouch.info>') && !/^Reply-To:/mi.test(head), 'no Reply-To: replies go nowhere');
+const body = Buffer.from(mime.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString();
+assert.ok(body.startsWith('hi') && body.endsWith(NO_REPLY), 'the do-not-reply line is always added');
 assert.ok(head.includes('To: a@x.com, b@y.co') && !/^Bcc:/m.test(head));
 assert.ok(mime.includes('filename="GRN-0001.pdf"') && mime.includes(PDF.slice(0, 20)));
 

@@ -1862,7 +1862,7 @@ service cloud.firestore {
         <label class="chk" id="ml_saveL" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="ml_save" checked> <span>احفظ الإيميل الجديد في بطاقة العميل</span></label>
         <div class="field"><label for="ml_subject">الموضوع</label><input id="ml_subject" type="text" dir="auto"></div>
         <div class="field"><label for="ml_text">نص الرسالة</label><textarea id="ml_text" dir="auto" rows="7"></textarea></div>
-        <p class="note">يصل الإيميل من عنوان شركتك (noreply)، والمستند مرفق PDF. إذا ردّ العميل، يصل ردّه إلى إيميلك.</p>
+        <p class="note">يصل الإيميل من عنوان شركتك noreply، والمستند مرفق PDF. في آخر الرسالة سطر ثابت أنه لا يمكن الرد عليها، وأي رد يرجع للمرسل ولا يصلك.</p>
         <p class="err" id="mlErr" role="alert"></p>
       </section>
     </div>
@@ -4870,7 +4870,7 @@ service cloud.firestore {
   }
 
   /* ---------- build 100: send a document to the customer by email ----------
-     The server (/api/mail/send) sends it from the company's noreply address; replies go to the owner.
+     The server (/api/mail/send) sends it from the company's noreply address; replies are not received.
      Internal reports (profit, monthly, VAT) have no email button on purpose: they show margins. */
   var MAIL_ON = false, mailCtx = null;
   var EMAIL_RX = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/;

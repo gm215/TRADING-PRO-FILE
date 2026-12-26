@@ -4,14 +4,15 @@
 //   body {to: ["a@x.com", ...], subject, text, filename: "GRN-0001.pdf", pdf: "<base64>", fromName}
 // The mail goes out through Gmail (Google Workspace) as MAIL_FROM, a send-as alias of MAIL_USER,
 // so it is signed by the domain's existing Google SPF/DKIM and a copy stays in MAIL_USER's Sent folder.
-// Replies go to MAIL_REPLY_TO (default MAIL_USER), never to the noreply address.
+// It is a true no-reply: no Reply-To, and every mail ends with a fixed line that replies are not received.
+// A Gmail rule in the Google Admin console rejects mail sent to MAIL_FROM, so a reply bounces with that
+// notice instead of landing in MAIL_USER's inbox.
 //
 // Settings, once, in the Cloudflare dashboard (Worker → Settings → Variables and secrets):
 //   MAIL_SA_JSON   (secret) JSON key of a Google Cloud service account with domain-wide delegation
 //                  for the scope https://www.googleapis.com/auth/gmail.send (Google Admin console).
 //   MAIL_USER      the Workspace mailbox that sends, e.g. gm@technotouch.info
 //   MAIL_FROM      the From address, an alias of MAIL_USER, e.g. noreply@technotouch.info
-//   MAIL_REPLY_TO  where customers' replies go (optional, default MAIL_USER)
 //   MAIL_UIDS      Firebase user ids allowed to send, comma separated. Other app users get "mail_not_allowed",
 //                  so the Play app's other customers can't send from this domain.
 
@@ -23,6 +24,8 @@ const json = (o, status) => new Response(JSON.stringify(o), { status: status || 
 const te = new TextEncoder();
 const EMAIL_RX = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 const MAX_TO = 10, MAX_PDF = 9 * 1024 * 1024;
+export const NO_REPLY = 'This is an automated email. Please do not reply: replies to this address are not received.\n'
+  + 'هذه رسالة آلية، يرجى عدم الرد عليها: الردود على هذا العنوان لا تصل.';
 
 export function isMailOn(env) { return !!(env && env.MAIL_SA_JSON && env.MAIL_USER && env.MAIL_FROM); }
 
@@ -52,19 +55,18 @@ export function checkMessage(b) {
   return { to, subject, text, filename, pdf, fromName: oneLine(b.fromName, 80) };
 }
 
-export function buildMime(m, from, replyTo, boundary, date) {
+export function buildMime(m, from, boundary, date) {
   boundary = boundary || 'tp' + crypto.randomUUID().replace(/-/g, '');
   const head = [
     'From: ' + (m.fromName ? '"' + quoted(m.fromName) + '" ' : '') + '<' + from + '>',
     'To: ' + m.to.join(', '),
-    'Reply-To: ' + replyTo,
     'Subject: ' + word(m.subject),
     'Date: ' + (date || new Date()).toUTCString().replace('GMT', '+0000'),
     'MIME-Version: 1.0',
     'Content-Type: multipart/mixed; boundary="' + boundary + '"'
   ];
   return head.join('\r\n') + '\r\n\r\n' +
-    '--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + wrap76(b64(te.encode(m.text || m.subject))) + '\r\n' +
+    '--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + wrap76(b64(te.encode((m.text || m.subject).trim() + '\n\n--\n' + NO_REPLY))) + '\r\n' +
     '--' + boundary + '\r\nContent-Type: application/pdf; name="' + m.filename + '"\r\nContent-Disposition: attachment; filename="' + m.filename + '"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + wrap76(b64(m.pdf)) + '\r\n' +
     '--' + boundary + '--\r\n';
 }
@@ -105,7 +107,7 @@ export async function send({ request, env }, fetchFn) {
   // shortcut: no per-user rate limit; only allow-listed accounts can send and Gmail caps a mailbox at ~2000 mails a day.
   try {
     const tok = await gmailToken(env, fetchFn);
-    const mime = buildMime(m, env.MAIL_FROM, env.MAIL_REPLY_TO || env.MAIL_USER);
+    const mime = buildMime(m, env.MAIL_FROM);
     const r = await fetchFn('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media', {
       method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'message/rfc822' }, body: mime
     });
