@@ -28,12 +28,12 @@ const json = (o, status) => new Response(JSON.stringify(o), { status: status || 
 
 /* ---------- small helpers ---------- */
 const te = new TextEncoder();
-function b64url(bytes) {
+export function b64url(bytes) {
   let s = ''; const a = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function b64urlJson(o) { return b64url(te.encode(JSON.stringify(o))); }
+export function b64urlJson(o) { return b64url(te.encode(JSON.stringify(o))); }
 function unb64url(s) {
   s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
   const bin = atob(s), out = new Uint8Array(bin.length);
@@ -44,7 +44,7 @@ async function sha256Hex(s) {
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)));
   return [...d].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-function pemToDer(pem) {
+export function pemToDer(pem) {
   const body = String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const bin = atob(body), out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);

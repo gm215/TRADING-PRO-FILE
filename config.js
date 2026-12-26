@@ -28,6 +28,8 @@ export async function onRequestGet({ env }) {
   const cfg = parse(env && env.FB_CONFIG);
   // sign-in and password reset by SMS stay hidden until the Phone provider is on in Firebase (Blaze plan); then set PHONE_AUTH=1
   const phone = String((env && env.PHONE_AUTH) || '') === '1';
-  if (!cfg) return new Response(JSON.stringify({ config: null, phone }), { status: 404, headers: HEADERS });
-  return new Response(JSON.stringify({ config: cfg, phone }), { status: 200, headers: HEADERS });
+  // the "send by email" buttons show only once the mail settings are in Cloudflare (see mail.js)
+  const mail = !!(env && env.MAIL_SA_JSON && env.MAIL_USER && env.MAIL_FROM);
+  if (!cfg) return new Response(JSON.stringify({ config: null, phone, mail }), { status: 404, headers: HEADERS });
+  return new Response(JSON.stringify({ config: cfg, phone, mail }), { status: 200, headers: HEADERS });
 }

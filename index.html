@@ -1034,6 +1034,7 @@ html[lang="en"] input:not([type=number]), html[lang="en"] textarea { text-align:
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="inv" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" id="btnPng">حفظ صورة</button>
       <button class="btn" type="button" id="btnXml">ملف الفاتورة الإلكترونية (XML)</button>
       <button class="btn" type="button" data-print="#invDoc">طباعة</button>
@@ -1242,7 +1243,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-25 · build 99</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-26 · build 100</p>
       </section>
     </div>
   </div>
@@ -1381,6 +1382,7 @@ service cloud.firestore {
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnDnPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="dn" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" id="btnDnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#dnDoc">طباعة</button>
     </div>
@@ -1421,6 +1423,7 @@ service cloud.firestore {
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnGrnPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="grn" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" id="btnGrnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#grnDoc">طباعة</button>
     </div>
@@ -1441,6 +1444,7 @@ service cloud.firestore {
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnDocPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="doc" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" data-print="#docDoc">طباعة</button>
     </div>
   </div>
@@ -1479,6 +1483,7 @@ service cloud.firestore {
     <div class="foot-inner">
       <button class="btn primary" type="button" id="cnSave">حفظ الإشعار</button>
       <button class="btn" type="button" id="btnCnPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="cn" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" data-print="#cnDoc">طباعة</button>
     </div>
   </div>
@@ -1594,6 +1599,7 @@ service cloud.firestore {
   <div class="sheet-foot">
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnQtPdf">حفظ PDF ومشاركته</button>
+      <button class="btn" type="button" data-mail="qt" hidden>إرسال بالإيميل</button>
       <button class="btn" type="button" id="btnQtPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#qtDoc">طباعة</button>
     </div>
@@ -1841,6 +1847,32 @@ service cloud.firestore {
   </div>
 </div>
 
+<div class="sheet" id="sheetMail" dir="rtl" lang="ar" hidden>
+  <div class="sheet-head">
+    <h2>إرسال بالإيميل</h2>
+    <button class="btn" type="button" id="mailClose">إغلاق</button>
+  </div>
+  <div class="sheet-body">
+    <div class="sheet-inner">
+      <section class="group">
+        <p class="note" id="ml_doc"></p>
+        <div class="field"><label for="ml_cust">العميل</label><select id="ml_cust"></select></div>
+        <div id="ml_list"></div>
+        <div class="field"><label for="ml_extra">إيميل آخر (اختياري، افصل بفاصلة)</label><input id="ml_extra" type="text" inputmode="email" class="ltr" autocomplete="off"></div>
+        <label class="chk" id="ml_saveL" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="ml_save" checked> <span>احفظ الإيميل الجديد في بطاقة العميل</span></label>
+        <div class="field"><label for="ml_subject">الموضوع</label><input id="ml_subject" type="text" dir="auto"></div>
+        <div class="field"><label for="ml_text">نص الرسالة</label><textarea id="ml_text" dir="auto" rows="7"></textarea></div>
+        <p class="note">يصل الإيميل من عنوان شركتك (noreply)، والمستند مرفق PDF. إذا ردّ العميل، يصل ردّه إلى إيميلك.</p>
+        <p class="err" id="mlErr" role="alert"></p>
+      </section>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <div class="foot-inner">
+      <button class="btn primary" type="button" id="mailSend">إرسال</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="sheetCustomer" dir="rtl" lang="ar" hidden>
   <div class="sheet-head">
     <h2 id="custTitle">عميل جديد</h2>
@@ -1853,6 +1885,7 @@ service cloud.firestore {
         <div class="field"><label for="c_type">نوع العميل</label><select id="c_type"><option value="sell">عميل بيع (تصدر له فاتورة)</option><option value="buy">عميل شراء (مورّد)</option></select></div>
         <div class="field"><label for="c_name">اسم العميل</label><input id="c_name" type="text" dir="auto"></div>
         <div class="field"><label for="c_phone">الهاتف</label><input id="c_phone" type="text" class="ltr"></div>
+        <div class="field"><label for="c_emails">إيميلات العميل (لإرسال المستندات، افصل بينها بفاصلة)</label><input id="c_emails" type="text" inputmode="email" class="ltr" autocomplete="off" placeholder="accounts@customer.com, ops@customer.com"></div>
         <label class="chk" style="display:flex;gap:8px;align-items:center;margin:2px 0 6px"><input type="checkbox" id="c_fz"> <span>شركة في منطقة حرة أو خارج نطاق الضريبة</span></label>
         <div class="field" id="c_termsF"><label for="c_terms">مهلة السداد بالأيام</label><input id="c_terms" type="text" inputmode="numeric" class="ltr" placeholder="30"></div>
         <div class="field"><label for="c_addr">العنوان (كل سطر في سطر)</label><textarea id="c_addr" dir="auto"></textarea></div>
@@ -2974,7 +3007,7 @@ service cloud.firestore {
   }
   function closeSheet(sel) {
     $(sel).hidden = true;
-    var any = ['#sheetForm', '#sheetDetail', '#sheetInvoice', '#sheetReport', '#sheetDN', '#sheetGRN', '#sheetDoc', '#sheetCN', '#sheetTeam', '#sheetCountry', '#sheetAdd', '#sheetDriver', '#sheetMonthly', '#sheetQuote', '#sheetVat', '#sheetOld', '#sheetSettings', '#sheetCustomers', '#sheetCustomer', '#sheetAsk'].some(function (s) { return !$(s).hidden; });
+    var any = ['#sheetForm', '#sheetDetail', '#sheetInvoice', '#sheetReport', '#sheetDN', '#sheetGRN', '#sheetDoc', '#sheetCN', '#sheetTeam', '#sheetCountry', '#sheetAdd', '#sheetDriver', '#sheetMonthly', '#sheetQuote', '#sheetVat', '#sheetOld', '#sheetSettings', '#sheetCustomers', '#sheetCustomer', '#sheetAsk', '#sheetMail'].some(function (s) { return !$(s).hidden; });
     if (!any) document.body.style.overflow = '';
   }
   function toast(msg) {
@@ -3965,7 +3998,7 @@ service cloud.firestore {
     $('#custTitle').textContent = c ? 'تعديل العميل' : 'عميل جديد';
     setVal('c_type', c ? (c.type || 'sell') : (type || 'sell'));
     setVal('c_name', c ? c.name : (preset || '')); setVal('c_phone', c ? c.phone : ''); setVal('c_addr', c ? c.addr : ''); setVal('c_trn', c ? c.trn : '');
-    setVal('c_terms', c && c.terms ? String(c.terms) : ''); $('#c_fz').checked = !!(c && c.fz); setVal('c_att', c ? c.att : ''); setVal('c_delivery', c ? c.delivery : '');
+    setVal('c_emails', c && c.emails ? c.emails.join(', ') : ''); setVal('c_terms', c && c.terms ? String(c.terms) : ''); $('#c_fz').checked = !!(c && c.fz); setVal('c_att', c ? c.att : ''); setVal('c_delivery', c ? c.delivery : '');
     setVal('c_decl', c ? c.decl || '' : ''); setVal('c_trnChk', c ? c.trnChk || '' : ''); syncRcmCust();
     $('#custErr').textContent = '';
     var d = $('#custDelete'); d.hidden = !c; d.classList.remove('armed'); d.textContent = 'حذف العميل';
@@ -3976,8 +4009,10 @@ service cloud.firestore {
     if (!name) { $('#custErr').textContent = 'اكتب اسم العميل.'; return; }
     var dup = state.customers.find(function (x) { return cKey(x.name) === cKey(name) && (x.type || 'sell') === type && x.id !== custEditing; });
     if (dup) { $('#custErr').textContent = 'يوجد عميل بنفس الاسم في هذا النوع.'; return; }
+    var em = splitEmails($('#c_emails').value);
+    if (em.bad.length) { $('#custErr').textContent = 'إيميل غير صحيح: ' + em.bad[0]; return; }
     var old = custEditing ? state.customers.find(function (x) { return x.id === custEditing; }) : null;
-    var rec = { id: custEditing || uid(), type: type, fz: $('#c_fz').checked, terms: Math.max(0, Math.floor(num($('#c_terms').value))) || 0, name: name, phone: $('#c_phone').value.trim(), addr: $('#c_addr').value.trim(), trn: $('#c_trn').value.trim(), att: $('#c_att').value.trim(), delivery: $('#c_delivery').value.trim(), decl: $('#c_decl').value || '', trnChk: $('#c_trnChk').value || '', createdAt: old ? (old.createdAt || Date.now()) : Date.now() };
+    var rec = { id: custEditing || uid(), type: type, fz: $('#c_fz').checked, terms: Math.max(0, Math.floor(num($('#c_terms').value))) || 0, name: name, phone: $('#c_phone').value.trim(), addr: $('#c_addr').value.trim(), trn: $('#c_trn').value.trim(), att: $('#c_att').value.trim(), delivery: $('#c_delivery').value.trim(), emails: em.ok, decl: $('#c_decl').value || '', trnChk: $('#c_trnChk').value || '', createdAt: old ? (old.createdAt || Date.now()) : Date.now() };
     var btn = $('#custSave'); btn.disabled = true;
     try {
       await putCustomer(rec);
@@ -4126,7 +4161,7 @@ service cloud.firestore {
   $('#q').addEventListener('input', function () { state.q = this.value; renderList(); renderNotes(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    ['#sheetForm', '#sheetDetail', '#sheetInvoice', '#sheetReport', '#sheetDN', '#sheetGRN', '#sheetDoc', '#sheetCN', '#sheetTeam', '#sheetCountry', '#sheetAdd', '#sheetDriver', '#sheetMonthly', '#sheetQuote', '#sheetVat', '#sheetOld', '#sheetSettings', '#sheetCustomers', '#sheetCustomer', '#sheetAsk'].forEach(function (s) { if (!$(s).hidden) closeSheet(s); });
+    ['#sheetForm', '#sheetDetail', '#sheetInvoice', '#sheetReport', '#sheetDN', '#sheetGRN', '#sheetDoc', '#sheetCN', '#sheetTeam', '#sheetCountry', '#sheetAdd', '#sheetDriver', '#sheetMonthly', '#sheetQuote', '#sheetVat', '#sheetOld', '#sheetSettings', '#sheetCustomers', '#sheetCustomer', '#sheetAsk', '#sheetMail'].forEach(function (s) { if (!$(s).hidden) closeSheet(s); });
   });
 
   $('#btnCustomers').addEventListener('click', function () { renderCustomers(); openSheet('#sheetCustomers'); });
@@ -4821,15 +4856,118 @@ service cloud.firestore {
     var wrap = $(wrapSel), doc = $(docSel); if (!wrap || !doc || $(sheetSel).hidden) return;
     var sc = Math.min(1, wrap.clientWidth / 794) || 1; doc.style.transform = 'scale(' + sc + ')'; wrap.style.height = Math.ceil(doc.offsetHeight * sc) + 'px';
   }
-  async function pdfOf(sel, filename, title) {
-    var canvas = await canvasOf(sel), J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error('lib');
+  function pdfBlobOf(canvas, title) {
+    var J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error('lib');
     var pdf = new J({ unit: 'mm', format: 'a4', orientation: 'portrait' });
     var w = 210, pageH = 297, h = canvas.height * w / canvas.width, data = canvas.toDataURL('image/jpeg', 0.88), y = 0, left = h - pageH;
     pdf.addImage(data, 'JPEG', 0, y, w, h);
     while (left > 1) { y -= pageH; pdf.addPage(); pdf.addImage(data, 'JPEG', 0, y, w, h); left -= pageH; }
     if (title) pdf.setProperties({ title: title });
-    await saveFile({ filename: filename, data: pdf.output('blob') });
+    return pdf.output('blob');
   }
+  async function pdfOf(sel, filename, title) {
+    await saveFile({ filename: filename, data: pdfBlobOf(await canvasOf(sel), title) });
+  }
+
+  /* ---------- build 100: send a document to the customer by email ----------
+     The server (/api/mail/send) sends it from the company's noreply address; replies go to the owner.
+     Internal reports (profit, monthly, VAT) have no email button on purpose: they show margins. */
+  var MAIL_ON = false, mailCtx = null;
+  var EMAIL_RX = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/;
+  function splitEmails(v) {
+    var ok = [], bad = [];
+    String(v || '').split(/[\s,;]+/).forEach(function (x) { x = x.trim().toLowerCase(); if (!x) return; if (!EMAIL_RX.test(x)) bad.push(x); else if (ok.indexOf(x) < 0) ok.push(x); });
+    return { ok: ok, bad: bad };
+  }
+  function setMailOn(on) {
+    MAIL_ON = !!on;
+    document.querySelectorAll('[data-mail]').forEach(function (b) { b.hidden = !MAIL_ON; });
+  }
+  function safeName(s) { return String(s || 'draft').replace(/[^A-Za-z0-9_-]+/g, '-'); }
+  var MAIL_DOCS = {
+    inv: { prep: async function () { await persistInvoice(); readInvoiceForm(); return !!invDraft; }, canvas: function () { return invoiceCanvas(); },
+      file: function () { return fileBase() + '.pdf'; }, title: function () { return 'Tax Invoice ' + invDraft.no; }, cust: function () { return [invDraft.buyer, 'sell']; } },
+    grn: { prep: async function () {
+        readGRN();
+        var bad = grnDraft.items.filter(function (x) { return String(x.name || '').trim() && grnNet(x) < -0.0005; });
+        if (bad.length) { toast(chooseText('وزن الـ WASTE أكبر من الوزن الكلي في «' + bad[0].name + '».', 'The WASTE is more than the total weight for "' + bad[0].name + '".')); return false; }
+        grnDraft.dirty = true; await persistGRN(); return true; },
+      canvas: function () { return canvasOf('#grnDoc'); }, file: function () { return 'GRN-' + safeName(String(grnDraft.no || 'draft').replace(/^GRN-/, '')) + '.pdf'; },
+      title: function () { return 'Goods Received Note ' + grnDraft.no; }, cust: function () { return [grnDraft.to, 'buy']; } },
+    dn: { prep: async function () { await persistDN(); return true; }, canvas: function () { return canvasOf('#dnDoc'); },
+      file: function () { return 'Delivery-Note-' + safeName(dnDraft.no) + '.pdf'; }, title: function () { return 'Delivery Note ' + dnDraft.no; }, cust: function () { return [dnDraft.to, 'sell']; } },
+    qt: { prep: async function () { await persistQT(); return true; }, canvas: function () { return canvasOf('#qtDoc'); },
+      file: function () { return 'Quotation-' + safeName(qtDraft.no) + '.pdf'; }, title: function () { return 'Quotation ' + qtDraft.no; }, cust: function () { return [qtDraft.to, 'sell']; } },
+    cn: { prep: function () { return saveCN(true); }, canvas: function () { return canvasOf('#cnDoc'); },
+      file: function () { return 'Tax-Credit-Note-' + safeName(cnDraft.no) + '.pdf'; }, title: function () { return 'Tax Credit Note ' + cnDraft.no; }, cust: function () { return [cnDraft.buyer, 'sell']; } },
+    doc: { prep: async function () { return true; }, canvas: function () { return canvasOf('#docDoc'); },
+      file: function () { return docFile || 'Document.pdf'; }, title: function () { return String(docFile || 'Document').replace(/\.pdf$/i, '').replace(/-/g, ' '); }, cust: function () { return ['', 'sell']; } }
+  };
+  function mailCustFor(name, type) { return findCust(name, type) || findCust(name, type === 'buy' ? 'sell' : 'buy'); }
+  function drawMailList() {
+    var c = state.customers.find(function (x) { return x.id === $('#ml_cust').value; }), em = (c && c.emails) || [];
+    $('#ml_list').innerHTML = em.length ? em.map(function (e, i) {
+      return '<label class="chk" style="display:flex;gap:8px;align-items:center;margin:4px 0" dir="ltr"><input type="checkbox" data-mle="' + i + '" checked> <span>' + esc(e) + '</span></label>';
+    }).join('') : '<p class="note">' + (c ? 'لا يوجد إيميل محفوظ لهذا العميل. اكتب إيميله في الخانة تحت.' : 'اختر العميل، أو اكتب الإيميل في الخانة تحت.') + '</p>';
+    $('#ml_saveL').hidden = !c;
+  }
+  async function openMail(kind) {
+    var d = MAIL_DOCS[kind]; if (!d || !MAIL_ON) return;
+    try { if ((await d.prep()) === false) return; } catch (e) { toast('تعذّر حفظ المستند'); return; }
+    var co = state.settings.company || {}, title = d.title(), cu = d.cust(), c = mailCustFor(cu[0], cu[1]);
+    mailCtx = { kind: kind, title: title, file: d.file() };
+    var list = state.customers.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+    $('#ml_cust').innerHTML = '<option value="">— اختر العميل —</option>' + list.map(function (x) {
+      return '<option value="' + esc(x.id) + '">' + esc(x.name) + ((x.type || 'sell') === 'buy' ? ' (مورّد)' : '') + '</option>';
+    }).join('');
+    $('#ml_cust').value = c ? c.id : '';
+    setVal('ml_extra', ''); $('#mlErr').textContent = '';
+    $('#ml_doc').textContent = title + ' · ' + mailCtx.file;
+    var sign = [co.name, co.phone, co.email].filter(Boolean).join('\n');
+    setVal('ml_subject', title + (co.name ? ' - ' + co.name : ''));
+    setVal('ml_text', 'Dear Sir,\n\nPlease find attached ' + title + '.\n\nBest regards,\n' + sign);
+    drawMailList();
+    openSheet('#sheetMail'); $('#sheetMail .sheet-body').scrollTop = 0;
+  }
+  function blobB64(blob) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); });
+  }
+  var MAIL_ERR = {
+    mail_not_allowed: 'الإرسال بالإيميل غير مفعّل لهذا الحساب.', mail_not_set_up: 'الإرسال بالإيميل غير مجهّز بعد.',
+    sign_in_again: 'سجّل الخروج والدخول من جديد ثم حاول.', bad_email: 'أحد الإيميلات غير صحيح.', too_many_recipients: 'الحد 10 إيميلات في الرسالة.',
+    file_too_big: 'الملف كبير جداً للإرسال بالإيميل.', no_recipient: 'اختر إيميلاً واحداً على الأقل.', no_subject: 'اكتب موضوع الرسالة.'
+  };
+  async function sendMail() {
+    if (!mailCtx) return;
+    var c = state.customers.find(function (x) { return x.id === $('#ml_cust').value; }), em = (c && c.emails) || [];
+    var to = []; document.querySelectorAll('#ml_list [data-mle]').forEach(function (b) { if (b.checked && em[+b.getAttribute('data-mle')]) to.push(em[+b.getAttribute('data-mle')]); });
+    var ex = splitEmails($('#ml_extra').value);
+    if (ex.bad.length) { $('#mlErr').textContent = 'إيميل غير صحيح: ' + ex.bad[0]; return; }
+    ex.ok.forEach(function (x) { if (to.indexOf(x) < 0) to.push(x); });
+    if (!to.length) { $('#mlErr').textContent = MAIL_ERR.no_recipient; return; }
+    var subject = $('#ml_subject').value.trim(); if (!subject) { $('#mlErr').textContent = MAIL_ERR.no_subject; return; }
+    if (!fbAuth || !fbAuth.currentUser) { $('#mlErr').textContent = MAIL_ERR.sign_in_again; return; }
+    var btn = $('#mailSend'); btn.disabled = true; $('#mlErr').textContent = '';
+    try {
+      var d = MAIL_DOCS[mailCtx.kind], pdf = await blobB64(pdfBlobOf(await d.canvas(), mailCtx.title));
+      var idt = await fbAuth.currentUser.getIdToken();
+      var r = await fetch('/api/mail/send', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt },
+        body: JSON.stringify({ to: to, subject: subject, text: $('#ml_text').value, filename: mailCtx.file, pdf: pdf, fromName: (state.settings.company || {}).name || '' }) });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(MAIL_ERR[j.error] || ('تعذّر الإرسال الآن (' + (j.error || r.status) + '). حاول بعد قليل.'));
+      var add = c && $('#ml_save').checked ? ex.ok.filter(function (x) { return em.indexOf(x) < 0; }) : [];
+      if (add.length) { var c2 = clone(c); c2.emails = em.concat(add); try { await putCustomer(c2); } catch (e) {} }
+      logAct('إيميل ' + mailCtx.title, to.join(', '));
+      closeSheet('#sheetMail'); toast('تم الإرسال إلى ' + to.join('، '));
+    } catch (e) {
+      $('#mlErr').textContent = (e && e.message && !/^lib$/.test(e.message)) ? e.message : 'تعذّر تجهيز الملف.';
+    }
+    btn.disabled = false;
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-mail]'); if (b) openMail(b.getAttribute('data-mail')); });
+  $('#ml_cust').addEventListener('change', drawMailList);
+  $('#mailSend').addEventListener('click', sendMail);
+  $('#mailClose').addEventListener('click', function () { closeSheet('#sheetMail'); });
   var docFile = '';
   function openDoc(title, note, html, file) {
     $('#docTitle').textContent = title; $('#docNote').textContent = note || ''; $('#docDoc').innerHTML = html; docFile = file;
@@ -5814,7 +5952,7 @@ service cloud.firestore {
       var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 3500);
       var res = await fetch('/api/config', { cache: 'no-store', signal: ac ? ac.signal : undefined }); clearTimeout(t);
       var j = null; try { j = await res.json(); } catch (x) { j = null; }
-      setPhoneOn(!!(j && j.phone));
+      setPhoneOn(!!(j && j.phone)); setMailOn(!!(j && j.mail));
       if (!res.ok) return null;
       var c = cleanCfg(j && j.config);
       return c && keyOk(c.apiKey) && c.projectId ? c : null;
