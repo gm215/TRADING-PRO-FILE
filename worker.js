@@ -4,7 +4,7 @@
 import { onRequestPost as aiPost } from './ai.js';
 import { onRequestGet as configGet } from './config.js';
 import { verify as billingVerify, rtdn as billingRtdn } from './billing.js';
-import { send as mailSend } from './mail.js';
+import { send as mailSend, status as mailStatus } from './mail.js';
 
 // Digital Asset Links: tells Android that the app from Google Play may open this site full screen.
 // Set ASSETLINKS_SHA256 in Cloudflare to the app's signing certificate fingerprint(s), comma separated
@@ -32,6 +32,7 @@ export default {
       if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
       return url.pathname.endsWith('verify') ? billingVerify({ request, env }) : billingRtdn({ request, env });
     }
+    if (url.pathname === '/api/mail/status' && request.method === 'GET') return mailStatus({ request, env });
     if (url.pathname === '/api/mail/send') {
       if (request.method === 'POST') return mailSend({ request, env });
       return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });

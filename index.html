@@ -4879,8 +4879,18 @@ service cloud.firestore {
     String(v || '').split(/[\s,;]+/).forEach(function (x) { x = x.trim().toLowerCase(); if (!x) return; if (!EMAIL_RX.test(x)) bad.push(x); else if (ok.indexOf(x) < 0) ok.push(x); });
     return { ok: ok, bad: bad };
   }
-  function setMailOn(on) {
-    MAIL_ON = !!on;
+  var MAIL_CFG = false;
+  function setMailOn(on) { MAIL_CFG = !!on; refreshMail(); }
+  // the buttons show only for accounts the server allows to send (MAIL_UIDS); everyone else never sees them
+  async function refreshMail() {
+    var ok = false;
+    try {
+      if (MAIL_CFG && fbAuth && fbAuth.currentUser) {
+        var r = await fetch('/api/mail/status', { headers: { authorization: 'Bearer ' + (await fbAuth.currentUser.getIdToken()) }, cache: 'no-store' });
+        ok = !!((await r.json()) || {}).allowed;
+      }
+    } catch (e) { ok = false; }
+    MAIL_ON = ok;
     document.querySelectorAll('[data-mail]').forEach(function (b) { b.hidden = !MAIL_ON; });
   }
   function safeName(s) { return String(s || 'draft').replace(/[^A-Za-z0-9_-]+/g, '-'); }
@@ -7767,7 +7777,7 @@ service cloud.firestore {
     if (needVerify(u)) { showVerifyGate(u); return; }
     $('#authGate').hidden = true;
     if (!fbAttached) { fbAttached = true; companyStart(u); }
-    renderAcct();
+    renderAcct(); refreshMail();
   }
   function hasPw(u) { return !!(u && (u.providerData || []).some(function (p) { return p && p.providerId === 'password'; })); }
   function phoneOk(ph) { return /^\+\d{8,15}$/.test(ph); }

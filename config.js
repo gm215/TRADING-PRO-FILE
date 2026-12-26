@@ -30,7 +30,6 @@ export async function onRequestGet({ env }) {
   const phone = String((env && env.PHONE_AUTH) || '') === '1';
   // the "send by email" buttons show only once the mail settings are in Cloudflare (see mail.js)
   const mail = !!(env && env.MAIL_SA_JSON && env.MAIL_USER && env.MAIL_FROM);
-  const mailDbg = ['MAIL_SA_JSON', 'MAIL_USER', 'MAIL_FROM', 'MAIL_UIDS'].filter((k) => !(env && env[k])); // TEMP debug, remove
   if (!cfg) return new Response(JSON.stringify({ config: null, phone, mail }), { status: 404, headers: HEADERS });
-  return new Response(JSON.stringify({ config: cfg, phone, mail, mailDbg }), { status: 200, headers: HEADERS });
+  return new Response(JSON.stringify({ config: cfg, phone, mail }), { status: 200, headers: HEADERS });
 }

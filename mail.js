@@ -91,6 +91,18 @@ async function gmailToken(env, fetchFn) {
   return tokCache.token;
 }
 
+/* GET /api/mail/status: may this signed-in account send? The app shows the email buttons only then. */
+export async function status({ request, env }, fetchFn) {
+  fetchFn = fetchFn || fetch;
+  const cfg = parseFbConfig(env.FB_CONFIG);
+  if (!cfg || !isMailOn(env)) return json({ allowed: false });
+  try {
+    const claims = await verifyIdToken((request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), cfg.projectId, fetchFn);
+    return json({ allowed: allowedUids(env).includes(claims.sub) });
+  } catch (e) { return json({ allowed: false }, 401); }
+}
+const allowedUids = (env) => String(env.MAIL_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+
 export async function send({ request, env }, fetchFn) {
   fetchFn = fetchFn || fetch;
   const cfg = parseFbConfig(env.FB_CONFIG);
@@ -98,8 +110,7 @@ export async function send({ request, env }, fetchFn) {
   let claims;
   try { claims = await verifyIdToken((request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), cfg.projectId, fetchFn); }
   catch (e) { return json({ error: 'sign_in_again' }, 401); }
-  const allowed = String(env.MAIL_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!allowed.includes(claims.sub)) return json({ error: 'mail_not_allowed' }, 403);
+  if (!allowedUids(env).includes(claims.sub)) return json({ error: 'mail_not_allowed' }, 403);
   if (+(request.headers.get('content-length') || 0) > MAX_PDF * 1.4 + 20000) return json({ error: 'file_too_big' }, 413);
   let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad_request' }, 400); }
   const m = checkMessage(b);

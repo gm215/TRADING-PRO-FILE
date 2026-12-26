@@ -1,6 +1,6 @@
 // Run: node tests/mail.test.mjs   (the /api/mail/send checks, with Google faked)
 import assert from 'assert';
-import { checkMessage, buildMime, send, NO_REPLY } from '../mail.js';
+import { checkMessage, buildMime, send, status, NO_REPLY } from '../mail.js';
 import { b64url, b64urlJson } from '../billing.js';
 
 const PDF = Buffer.from('%PDF-1.4\n%test\n').toString('base64');
@@ -57,4 +57,7 @@ assert.ok(g.url.includes('/upload/gmail/v1/users/me/messages/send') && g.opt.hea
 const tokCall = calls.find((c) => c.url.includes('oauth2'));
 const claims = JSON.parse(Buffer.from(new URLSearchParams(tokCall.opt.body).get('assertion').split('.')[1], 'base64url'));
 assert.strictEqual(claims.sub, 'gm@technotouch.info'); assert.strictEqual(claims.scope, 'https://www.googleapis.com/auth/gmail.send');
+const st = async (sub) => (await (await status({ request: new Request('https://x/api/mail/status', { headers: { authorization: 'Bearer ' + (await idToken(sub)) } }), env }, fake)).json()).allowed;
+assert.strictEqual(await st('owner1'), true, 'allowed account sees the buttons');
+assert.strictEqual(await st('reviewer'), false, 'any other account does not');
 console.log('all ok');
