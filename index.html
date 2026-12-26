@@ -4339,8 +4339,8 @@ service cloud.firestore {
       '<div class="grn-meta"><span>GRN No: <b>' + esc(d.no) + '</b></span><span>Date: <b>' + esc(dateDash(d.date)) + '</b></span>' +
       
       (d.plate ? '<span>Truck / Container No: <b dir="auto">' + esc(d.plate) + '</b></span>' : '') +
-      (r.trFull ? '<span>Truck weight (full, on arrival): <b>' + grnKg(r.trFull) + ' kg</b></span>' : '') +
-      (r.trEmpty ? '<span>Truck weight (empty, after offloading): <b>' + grnKg(r.trEmpty) + ' kg</b></span>' : '') + '</div>' +
+      (r.trFull ? '<span>Trailer weight (full): <b>' + grnKg(r.trFull) + ' kg</b></span>' : '') +
+      (r.trEmpty ? '<span>Trailer weight (after offloading): <b>' + grnKg(r.trEmpty) + ' kg</b></span>' : '') + '</div>' +
       '<div class="grn-parties"><div><small>To: Supplier</small><b dir="auto">' + esc(d.to) + '</b>' + (addr ? '<div dir="auto">' + esc(addr) + '</div>' : '') + '</div>' +
       '<div><small>Received by</small><b>' + esc(co.name || '') + '</b>' + (co.addr ? '<div>' + esc(co.addr) + '</div>' : '') + '</div></div>' +
       '<p>Dear Sir,</p><p>We confirm receipt of the following materials. The net quantity is the received weight less the waste found on receipt:</p>' +
