@@ -3823,6 +3823,7 @@ service cloud.firestore {
     var r = dnRec(); if (!r || !dnDraft) return;
     readDN();
     if (!find(dnId) && !(dnDraft.to || dnDraft.driver || dnDraft.plate || dnDraft.items.some(function (x) { return x.name; }))) return;
+    if (dnDraft.full && dnDraft.isNew && !dnDraft.dirty) return; // only looked at: no number used, no note created
     var r2 = clone(r);
     var oldItems = r.items || [];
     if (r.dnOnly) {
@@ -3842,7 +3843,7 @@ service cloud.firestore {
     } catch (e) { toast('تعذّر حفظ بيانات إذن التسليم'); }
   }
   async function exportDN(kind) {
-    await persistDN();
+    dnDraft.dirty = true; await persistDN();
     var btn = kind === 'pdf' ? $('#btnDnPdf') : $('#btnDnPng'); btn.disabled = true;
     var base = 'Delivery-Note-' + String(dnDraft.no || 'draft').replace(/[^A-Za-z0-9_-]+/g, '-');
     try {
@@ -4274,6 +4275,7 @@ service cloud.firestore {
   $('#drvClose').addEventListener('click', function () { closeSheet('#sheetDriver'); });
   $('#drvSave').addEventListener('click', saveDriver);
   $('#drvDelete').addEventListener('click', deleteDriver);
+  $('#sheetDN').addEventListener('change', function () { if (dnDraft) dnDraft.dirty = true; }, true);
   $('#dn_items').addEventListener('input', function () { readDN(); renderDN(); });
   $('#dn_items').addEventListener('change', persistDN);
   $('#dn_items').addEventListener('click', function (e) {
@@ -4283,6 +4285,7 @@ service cloud.firestore {
   $('#dn_addItem').addEventListener('click', function () { readDN(); dnDraft.items.push({ name: '', tons: '' }); drawDnItems(); renderDN(); });
   $('#dnClose').addEventListener('click', async function () {
     await persistDN(); closeSheet('#sheetDN');
+    if (dnDraft && dnDraft.full) { render(); detailId = dnId; renderDetail(); openSheet('#sheetDetail'); return; }
     if (find(dnId)) state.view = 'notes';
     render();
   });
@@ -4953,7 +4956,7 @@ service cloud.firestore {
         grnDraft.dirty = true; await persistGRN(); return true; },
       canvas: function () { return canvasOf('#grnDoc'); }, file: function () { return 'GRN-' + safeName(String(grnDraft.no || 'draft').replace(/^GRN-/, '')) + '.pdf'; },
       title: function () { return 'Goods Received Note ' + grnDraft.no; }, cust: function () { return [grnDraft.to, 'buy']; } },
-    dn: { prep: async function () { await persistDN(); return true; }, canvas: function () { return canvasOf('#dnDoc'); },
+    dn: { prep: async function () { dnDraft.dirty = true; await persistDN(); return true; }, canvas: function () { return canvasOf('#dnDoc'); },
       file: function () { return 'Delivery-Note-' + safeName(dnDraft.no) + '.pdf'; }, title: function () { return 'Delivery Note ' + dnDraft.no; }, cust: function () { return [dnDraft.to, 'sell']; } },
     qt: { prep: async function () { await persistQT(); return true; }, canvas: function () { return canvasOf('#qtDoc'); },
       file: function () { return 'Quotation-' + safeName(qtDraft.no) + '.pdf'; }, title: function () { return 'Quotation ' + qtDraft.no; }, cust: function () { return [qtDraft.to, 'sell']; } },
@@ -4966,15 +4969,16 @@ service cloud.firestore {
      on the customer (or supplier) record; WhatsApp opens on the record's phone number with a private link to the PDF
      (kept on the server for a few days). A web app cannot attach a file to a chosen WhatsApp chat, so without the link
      the file itself is offered to share. */
-  var sendCtx = null;
+  var sendCtx = null, sendBusy = false;
   function waNumber(p) { var d = String(p || '').replace(/[^\d]/g, ''); return d.replace(/^00/, ''); }
   async function sendDoc(kind, withMail, btn) {
-    var d = MAIL_DOCS[kind]; if (!d) return;
-    try { if ((await d.prep()) === false) return; } catch (e) { toast('تعذّر حفظ المستند'); return; }
-    var co = state.settings.company || {}, title = d.title(), name = d.file(), cu = d.cust(), c = mailCustFor(cu[0], cu[1]) || {};
-    var who = c.name || cu[0] || 'العميل', mail = withMail && MAIL_ON, lines = [], url = '', days = 0;
-    if (btn) btn.disabled = true; toast('جارٍ تجهيز الملف…');
+    var d = MAIL_DOCS[kind]; if (!d || sendBusy) return;
+    sendBusy = true; if (btn) btn.disabled = true;
     try {
+      if ((await d.prep()) === false) return;
+      var co = state.settings.company || {}, title = d.title(), name = d.file(), cu = d.cust(), c = mailCustFor(cu[0], cu[1]) || {};
+      var who = c.name || cu[0] || 'العميل', mail = withMail && MAIL_ON, lines = [], url = '', days = 0;
+      toast('جارٍ تجهيز الملف…');
       var blob = pdfBlobOf(await d.canvas(), title), b64 = '', idt = '';
       if ((mail || LINKS_ON) && fbAuth && fbAuth.currentUser) { b64 = await blobB64(blob); idt = await fbAuth.currentUser.getIdToken(); }
       var post = function (path, body) { return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || String(r.status)); return j; }); }); };
@@ -4988,7 +4992,7 @@ service cloud.firestore {
       await Promise.all(jobs);
       var ph = waNumber(c.phone);
       if (!ph) lines.push('واتساب: ما في رقم محفوظ لـ ' + who + '، فواتساب رح يطلب تختار المحادثة.');
-      else if (!/^[1-9]\d{7,14}$/.test(ph) || /^0/.test(String(c.phone).trim())) lines.push('واتساب: رقم ' + who + ' لازم يكون مع مفتاح الدولة، متل ‎+971.');
+      else if (!/^[1-9]\d{7,14}$/.test(ph) || /^0(?!0)/.test(String(c.phone).trim())) lines.push('واتساب: رقم ' + who + ' لازم يكون مع مفتاح الدولة، متل ‎+971.');
       if (!url) lines.push('واتساب: الرسالة بلا رابط، ابعت الملف من «مشاركة الملف نفسه».');
       var text = 'Dear Sir,\nPlease find ' + title + (url ? ':\n' + url + (days ? '\n(This link works for ' + days + ' days.)' : '') : ' attached.') + (co.name ? '\n' + co.name : '');
       sendCtx = { wa: 'https://wa.me/' + ph + '?text=' + encodeURIComponent(text), blob: blob, name: name, title: title, who: who };
@@ -4997,7 +5001,7 @@ service cloud.firestore {
       $('#sdWa').textContent = url ? 'فتح واتساب مع الرابط' : 'فتح واتساب';
       $('#sendDlg').hidden = false;
     } catch (e) { toast('تعذّر تجهيز الملف'); }
-    finally { if (btn) btn.disabled = false; }
+    finally { sendBusy = false; if (btn) btn.disabled = false; }
   }
   $('#sdWa').addEventListener('click', function () { if (!sendCtx) return; window.open(sendCtx.wa, '_blank'); logAct('واتساب ' + sendCtx.title, sendCtx.who); $('#sendDlg').hidden = true; });
   $('#sdShare').addEventListener('click', function () { if (!sendCtx) return; $('#sendDlg').hidden = true; saveFile({ filename: sendCtx.name, data: sendCtx.blob }); });
