@@ -1392,6 +1392,7 @@ service cloud.firestore {
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnDnPdf">حفظ PDF ومشاركته</button>
       <button class="btn" type="button" data-mail="dn" hidden>إرسال بالإيميل</button>
+      <button class="btn primary" type="button" data-both="dn" hidden>إيميل + واتساب</button>
       <button class="btn" type="button" data-wa="dn">إرسال واتساب</button>
       <button class="btn" type="button" id="btnDnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#dnDoc">طباعة</button>
@@ -1434,6 +1435,7 @@ service cloud.firestore {
     <div class="foot-inner">
       <button class="btn primary" type="button" id="btnGrnPdf">حفظ PDF ومشاركته</button>
       <button class="btn" type="button" data-mail="grn" hidden>إرسال بالإيميل</button>
+      <button class="btn primary" type="button" data-both="grn" hidden>إيميل + واتساب</button>
       <button class="btn" type="button" data-wa="grn">إرسال واتساب</button>
       <button class="btn" type="button" id="btnGrnPng">حفظ صورة</button>
       <button class="btn" type="button" data-print="#grnDoc">طباعة</button>
@@ -1714,6 +1716,16 @@ service cloud.firestore {
       <button class="btn primary" type="button" id="drvSave">حفظ السائق</button>
       <button class="btn danger" type="button" id="drvDelete" hidden>حذف السائق</button>
     </div>
+  </div>
+</div>
+
+<div class="fdlg" id="sendDlg" dir="rtl" lang="ar" hidden>
+  <div class="fdlg-in" role="dialog" aria-label="إرسال المستند">
+    <h3 id="sdTitle"></h3>
+    <p id="sdLines" style="white-space:pre-line"></p>
+    <button type="button" class="btn primary" id="sdWa">فتح واتساب</button>
+    <button type="button" class="btn" id="sdShare">مشاركة الملف نفسه</button>
+    <button type="button" class="btn" id="sdClose">إغلاق</button>
   </div>
 </div>
 
@@ -4317,7 +4329,8 @@ service cloud.firestore {
     });
     saved.forEach(function (x) { if (x.extra && (String(x.name || '').trim() || x.qty)) items.push({ name: x.name, inv: 0, qty: String(x.qty || ''), own: true, wasteKg: grnKgOf(x), extra: true }); });
     if (!items.length) items.push({ name: '', inv: 0, qty: '', own: true, wasteKg: '', extra: true });
-    if (r.trWaste && items.length === 1 && !num(items[0].wasteKg)) items[0].wasteKg = String(r.trWaste);
+    var w0 = items.length === 1 ? num(items[0].wasteKg) : -1;
+    if (w0 === 0 || (w0 > 0 && g.shipWaste != null && w0 === num(g.shipWaste))) items[0].wasteKg = r.trWaste ? String(r.trWaste) : '';
     grnDraft = {
       no: g.no || nextGrnNo(), date: g.date || inv.date || todayStr(),
       to: g.sup ? g.to : (r.supplier || ''), plate: g.plate != null ? g.plate : (r.plate || ''),
@@ -4420,7 +4433,7 @@ service cloud.firestore {
     if (grnDraft.isNew && !grnDraft.dirty) return;
     var r2 = clone(r);
     r2.grn = {
-      no: grnDraft.no, date: grnDraft.date, to: grnDraft.to, addr: grnDraft.addr, sup: true, plate: grnDraft.plate, note: grnDraft.note,
+      no: grnDraft.no, date: grnDraft.date, to: grnDraft.to, addr: grnDraft.addr, sup: true, plate: grnDraft.plate, note: grnDraft.note, shipWaste: num(r.trWaste),
       items: grnDraft.items.filter(function (x) { return x.name || x.qty || x.waste || !x.extra; }).map(function (x) {
         return { name: x.name, qty: num(x.qty), wasteKg: num(x.wasteKg), waste: num(x.wasteKg) / 1000, own: !!x.own, extra: !!x.extra };
       })
@@ -4908,7 +4921,7 @@ service cloud.firestore {
   /* ---------- build 100: send a document to the customer by email ----------
      The server (/api/mail/send) sends it from the company's noreply address; replies are not received.
      Internal reports (profit, monthly, VAT) have no email button on purpose: they show margins. */
-  var MAIL_ON = false, mailCtx = null;
+  var MAIL_ON = false, LINKS_ON = false, mailCtx = null;
   var EMAIL_RX = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/;
   function splitEmails(v) {
     var ok = [], bad = [];
@@ -4919,15 +4932,15 @@ service cloud.firestore {
   function setMailOn(on) { MAIL_CFG = !!on; refreshMail(); }
   // the buttons show only for accounts the server allows to send (MAIL_UIDS); everyone else never sees them
   async function refreshMail() {
-    var ok = false;
+    var ok = false, links = false;
     try {
       if (MAIL_CFG && fbAuth && fbAuth.currentUser) {
         var r = await fetch('/api/mail/status', { headers: { authorization: 'Bearer ' + (await fbAuth.currentUser.getIdToken()) }, cache: 'no-store' });
-        ok = !!((await r.json()) || {}).allowed;
+        var sj = (await r.json()) || {}; ok = !!sj.allowed; links = ok && !!sj.links;
       }
-    } catch (e) { ok = false; }
-    MAIL_ON = ok;
-    document.querySelectorAll('[data-mail]').forEach(function (b) { b.hidden = !MAIL_ON; });
+    } catch (e) { ok = false; links = false; }
+    MAIL_ON = ok; LINKS_ON = links;
+    document.querySelectorAll('[data-mail],[data-both]').forEach(function (b) { b.hidden = !MAIL_ON; });
   }
   function safeName(s) { return String(s || 'draft').replace(/[^A-Za-z0-9_-]+/g, '-'); }
   var MAIL_DOCS = {
@@ -4949,31 +4962,50 @@ service cloud.firestore {
     doc: { prep: async function () { return true; }, canvas: function () { return canvasOf('#docDoc'); },
       file: function () { return docFile || 'Document.pdf'; }, title: function () { return String(docFile || 'Document').replace(/\.pdf$/i, '').replace(/-/g, ' '); }, cust: function () { return ['', 'sell']; } }
   };
-  /* build 103: send the delivery note or GRN on WhatsApp. A web page cannot attach a file to a chosen chat,
-     so on a phone the PDF goes to the share sheet (pick WhatsApp, then the chat); elsewhere the PDF is saved and
-     WhatsApp opens on the customer's number for the user to attach it. */
-  async function sendWa(kind, btn) {
+  /* build 103: send the delivery note or GRN by email and/or WhatsApp in one press. The email goes to every email saved
+     on the customer (or supplier) record; WhatsApp opens on the record's phone number with a private link to the PDF
+     (kept on the server for a few days). A web app cannot attach a file to a chosen WhatsApp chat, so without the link
+     the file itself is offered to share. */
+  var sendCtx = null;
+  function waNumber(p) { var d = String(p || '').replace(/[^\d]/g, ''); return d.replace(/^00/, ''); }
+  async function sendDoc(kind, withMail, btn) {
     var d = MAIL_DOCS[kind]; if (!d) return;
     try { if ((await d.prep()) === false) return; } catch (e) { toast('تعذّر حفظ المستند'); return; }
     var co = state.settings.company || {}, title = d.title(), name = d.file(), cu = d.cust(), c = mailCustFor(cu[0], cu[1]) || {};
-    var text = 'Dear Sir,\nPlease find attached ' + title + '.' + (co.name ? '\n' + co.name : '');
-    if (btn) btn.disabled = true;
+    var who = c.name || cu[0] || 'العميل', mail = withMail && MAIL_ON, lines = [], url = '', days = 0;
+    if (btn) btn.disabled = true; toast('جارٍ تجهيز الملف…');
     try {
-      var blob = pdfBlobOf(await d.canvas(), title), file = null;
-      try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) { file = null; }
-      var can = false; try { can = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
-      if (can) {
-        try { await navigator.share({ files: [file], text: text }); logAct('واتساب ' + title, c.name || ''); return; }
-        catch (e) { if (e && e.name === 'AbortError') return; await saveFile({ filename: name, data: blob }); return; }
-      }
-      await saveFile({ filename: name, data: blob });
-      var ph = String(c.phone || '').replace(/\D/g, '');
-      window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(text), '_blank');
-      logAct('واتساب ' + title, c.name || '');
+      var blob = pdfBlobOf(await d.canvas(), title), b64 = '', idt = '';
+      if ((mail || LINKS_ON) && fbAuth && fbAuth.currentUser) { b64 = await blobB64(blob); idt = await fbAuth.currentUser.getIdToken(); }
+      var post = function (path, body) { return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + idt }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || String(r.status)); return j; }); }); };
+      var jobs = [], em = c.emails || [];
+      if (mail && !em.length) lines.push('الإيميل: ما في إيميل محفوظ لـ ' + who + ' بصفحة العملاء.');
+      if (mail && em.length && idt) jobs.push(post('/api/mail/send', { to: em, subject: title + (co.name ? ' - ' + co.name : ''), filename: name, pdf: b64, fromName: co.name || '',
+          text: 'Dear Sir,\n\nPlease find attached ' + title + '.\n\nBest regards,\n' + [co.name, co.phone, co.email].filter(Boolean).join('\n') })
+        .then(function () { lines.unshift('الإيميل: انبعت لـ ' + em.join('، ')); logAct('إيميل ' + title, em.join(', ')); })
+        .catch(function (e) { lines.unshift('الإيميل: ما انبعت. ' + (MAIL_ERR[e.message] || 'حاول بعد قليل.')); }));
+      if (LINKS_ON && idt) jobs.push(post('/api/doc/link', { filename: name, pdf: b64 }).then(function (j) { url = j.url || ''; days = j.days || 0; }).catch(function () { url = ''; }));
+      await Promise.all(jobs);
+      var ph = waNumber(c.phone);
+      if (!ph) lines.push('واتساب: ما في رقم محفوظ لـ ' + who + '، فواتساب رح يطلب تختار المحادثة.');
+      else if (!/^[1-9]\d{7,14}$/.test(ph) || /^0/.test(String(c.phone).trim())) lines.push('واتساب: رقم ' + who + ' لازم يكون مع مفتاح الدولة، متل ‎+971.');
+      if (!url) lines.push('واتساب: الرسالة بلا رابط، ابعت الملف من «مشاركة الملف نفسه».');
+      var text = 'Dear Sir,\nPlease find ' + title + (url ? ':\n' + url + (days ? '\n(This link works for ' + days + ' days.)' : '') : ' attached.') + (co.name ? '\n' + co.name : '');
+      sendCtx = { wa: 'https://wa.me/' + ph + '?text=' + encodeURIComponent(text), blob: blob, name: name, title: title, who: who };
+      $('#sdTitle').textContent = title + ' · ' + who;
+      $('#sdLines').textContent = lines.join('\n') || 'جاهز. اكبس «فتح واتساب» وبعدين إرسال.';
+      $('#sdWa').textContent = url ? 'فتح واتساب مع الرابط' : 'فتح واتساب';
+      $('#sendDlg').hidden = false;
     } catch (e) { toast('تعذّر تجهيز الملف'); }
     finally { if (btn) btn.disabled = false; }
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest('[data-wa]'); if (b) sendWa(b.getAttribute('data-wa'), b); });
+  $('#sdWa').addEventListener('click', function () { if (!sendCtx) return; window.open(sendCtx.wa, '_blank'); logAct('واتساب ' + sendCtx.title, sendCtx.who); $('#sendDlg').hidden = true; });
+  $('#sdShare').addEventListener('click', function () { if (!sendCtx) return; $('#sendDlg').hidden = true; saveFile({ filename: sendCtx.name, data: sendCtx.blob }); });
+  $('#sdClose').addEventListener('click', function () { $('#sendDlg').hidden = true; });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-wa],[data-both]'); if (!b) return;
+    if (b.hasAttribute('data-both')) sendDoc(b.getAttribute('data-both'), true, b); else sendDoc(b.getAttribute('data-wa'), false, b);
+  });
   function mailCustFor(name, type) { return findCust(name, type) || findCust(name, type === 'buy' ? 'sell' : 'buy'); }
   function drawMailList() {
     var c = state.customers.find(function (x) { return x.id === $('#ml_cust').value; }), em = (c && c.emails) || [];

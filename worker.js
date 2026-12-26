@@ -1,10 +1,11 @@
 // Trading Pro-File on Cloudflare Workers: the app's files come from /public,
 // and small services run here: /api/ai (Workers AI), /api/config (sign-in from any phone),
-// /api/billing/* (Google Play subscriptions), /api/mail/send (documents by email) and /.well-known/assetlinks.json (the Android app).
+// /api/billing/* (Google Play subscriptions), /api/mail/send (documents by email), /api/doc/link + /d/* (expiring document links for WhatsApp) and /.well-known/assetlinks.json (the Android app).
 import { onRequestPost as aiPost } from './ai.js';
 import { onRequestGet as configGet } from './config.js';
 import { verify as billingVerify, rtdn as billingRtdn } from './billing.js';
 import { send as mailSend, status as mailStatus } from './mail.js';
+import { create as linkCreate, serve as linkServe } from './doclink.js';
 
 // Digital Asset Links: tells Android that the app from Google Play may open this site full screen.
 // Set ASSETLINKS_SHA256 in Cloudflare to the app's signing certificate fingerprint(s), comma separated
@@ -37,6 +38,11 @@ export default {
       if (request.method === 'POST') return mailSend({ request, env });
       return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
     }
+    if (url.pathname === '/api/doc/link') {
+      if (request.method === 'POST') return linkCreate({ request, env });
+      return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
+    }
+    if (url.pathname.startsWith('/d/') && (request.method === 'GET' || request.method === 'HEAD')) return linkServe({ request, env });
     if (url.pathname === '/api/config') {
       if (request.method === 'GET') return configGet({ request, env, ctx });
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET' } });

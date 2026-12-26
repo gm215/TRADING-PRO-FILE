@@ -46,14 +46,20 @@ export function checkMessage(b) {
   const subject = oneLine(b.subject, 200);
   if (!subject) return { error: 'no_subject' };
   const text = String(b.text || '').replace(/\r\n?/g, '\n').slice(0, 5000);
-  let filename = oneLine(b.filename, 120).replace(/[^A-Za-z0-9._-]+/g, '-');
-  if (!/\.pdf$/i.test(filename)) filename += '.pdf';
-  let pdf;
-  try { pdf = Uint8Array.from(atob(String(b.pdf || '')), (c) => c.charCodeAt(0)); } catch (e) { return { error: 'bad_file' }; }
-  if (pdf.length < 5 || pdf.length > MAX_PDF) return { error: pdf.length > MAX_PDF ? 'file_too_big' : 'bad_file' };
-  if (String.fromCharCode(...pdf.subarray(0, 5)) !== '%PDF-') return { error: 'bad_file' };
+  const filename = cleanName(b.filename);
+  const pdf = parsePdf(b.pdf);
+  if (pdf.error) return pdf;
   return { to, subject, text, filename, pdf, fromName: oneLine(b.fromName, 80) };
 }
+/* base64 -> PDF bytes, or {error} when it is not a PDF or too big */
+export function parsePdf(s) {
+  let pdf;
+  try { pdf = Uint8Array.from(atob(String(s || '')), (c) => c.charCodeAt(0)); } catch (e) { return { error: 'bad_file' }; }
+  if (pdf.length < 5 || pdf.length > MAX_PDF) return { error: pdf.length > MAX_PDF ? 'file_too_big' : 'bad_file' };
+  if (String.fromCharCode(...pdf.subarray(0, 5)) !== '%PDF-') return { error: 'bad_file' };
+  return pdf;
+}
+export const cleanName = (s) => { let f = oneLine(s, 120).replace(/[^A-Za-z0-9._-]+/g, '-'); return /\.pdf$/i.test(f) ? f : f + '.pdf'; };
 
 export function buildMime(m, from, boundary, date) {
   boundary = boundary || 'tp' + crypto.randomUUID().replace(/-/g, '');
@@ -98,10 +104,10 @@ export async function status({ request, env }, fetchFn) {
   if (!cfg || !isMailOn(env)) return json({ allowed: false });
   try {
     const claims = await verifyIdToken((request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), cfg.projectId, fetchFn);
-    return json({ allowed: allowedUids(env).includes(claims.sub) });
+    return json({ allowed: allowedUids(env).includes(claims.sub), links: !!env.DOCS });
   } catch (e) { return json({ allowed: false }, 401); }
 }
-const allowedUids = (env) => String(env.MAIL_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
+export const allowedUids = (env) => String(env.MAIL_UIDS || '').split(',').map((x) => x.trim()).filter(Boolean);
 
 export async function send({ request, env }, fetchFn) {
   fetchFn = fetchFn || fetch;

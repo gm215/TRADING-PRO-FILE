@@ -19,6 +19,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // live data and AI never come from the cache
   if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
+  // shared document links are never cached (and must not replace the saved app page)
+  if (url.origin === self.location.origin && url.pathname.startsWith('/d/')) return;
   if (/firestore\.googleapis\.com|identitytoolkit|securetoken|googleapis\.com\/v1|metals\.dev/.test(url.href)) return;
   // the app page: network first (3.5 s), then the saved copy
   if (req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname))) {
