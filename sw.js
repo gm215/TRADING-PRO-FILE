@@ -1,7 +1,7 @@
-// Trading Pro-File service worker (build 101).
+// Trading Pro-File service worker (build 103).
 // The app page is loaded from the network first, so every update shows at once;
 // a copy is kept so the app still opens without internet. Libraries and fonts are cached after first use.
-const CACHE = 'tp-102';
+const CACHE = 'tp-103';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html'];
 const LIB_HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -19,6 +19,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // live data and AI never come from the cache
   if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
+  // shared document links are never cached (and must not replace the saved app page)
+  if (url.origin === self.location.origin && url.pathname.startsWith('/d/')) return;
   if (/firestore\.googleapis\.com|identitytoolkit|securetoken|googleapis\.com\/v1|metals\.dev/.test(url.href)) return;
   // the app page: network first (3.5 s), then the saved copy
   if (req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname))) {

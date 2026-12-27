@@ -4,7 +4,8 @@
   "compatibility_date": "2025-06-01",
   "assets": { "directory": "./", "binding": "ASSETS" },
   "ai": { "binding": "AI" },
-  "previews": { "ai": { "binding": "AI" } },
+  "kv_namespaces": [{ "binding": "DOCS", "id": "3dbbd499404e454cb061803d70618377" }],
+  "previews": { "ai": { "binding": "AI" }, "kv_namespaces": [{ "binding": "DOCS", "id": "3dbbd499404e454cb061803d70618377" }] },
   "keep_vars": true,
   "observability": { "enabled": true }
 }
