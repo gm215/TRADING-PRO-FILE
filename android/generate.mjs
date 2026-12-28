@@ -32,6 +32,8 @@ if (process.env.KIND === 'test') {
   const mf = out + '/app/src/main/AndroidManifest.xml'; let m = readFileSync(mf, 'utf8');
   const launcher = /<intent-filter>\s*<action android:name="android\.intent\.action\.MAIN"\s*\/>\s*<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>\s*<\/intent-filter>/;
   if (!launcher.test(m)) { console.error('AndroidManifest.xml: launcher intent not found'); process.exit(1); }
+  // a WebView needs the internet permission (a Trusted Web Activity didn't, the browser had it)
+  if (!/android\.permission\.INTERNET"/.test(m)) m = m.replace(/<application\b/, '<uses-permission android:name="android.permission.INTERNET" />\n  <application');
   m = m.replace(launcher, '').replace('</application>',
     '<activity android:name=".WebActivity" android:exported="true" android:label="@string/launcherName" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">' +
     '<intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>' +
