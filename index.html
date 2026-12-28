@@ -1260,7 +1260,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-28 · build 105</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-28 · build 106</p>
       </section>
     </div>
   </div>
@@ -4711,12 +4711,12 @@ service cloud.firestore {
     var net = d.total - pb.total, names = Object.keys(pb.by).sort(function (x, y) { return pb.by[y] - pb.by[x]; });
     box.innerHTML = '<div class="dc-h"><div><b>الأرصدة</b><small>ما لك عند العملاء وما عليك للموردين (' + esc(b) + ')</small></div></div>' +
       '<div class="m3"><div><small>لي عند العملاء</small><b class="pos">' + numSpan(fmt(d.total, 0)) + '</b></div><div><small>عليّ للموردين</small><b class="neg">' + numSpan(fmt(pb.total, 0)) + '</b></div><div><small>الصافي</small><b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + numSpan((net >= 0 ? '+' : '') + fmt(net, 0)) + '</b></div></div>' +
-      (names.length ? '<ul id="supCardList">' + names.slice(0, 4).map(function (n) { return '<li><button type="button" data-supshow="' + esc(n) + '" dir="auto">' + esc(n) + '</button><b>' + numSpan(fmt(pb.by[n], 2)) + '</b><button type="button" class="dc-btn" data-supacct="' + esc(n) + '">دفعت لهم · كشف الحساب</button></li>'; }).join('') + '</ul>' : '');
+      (names.length ? '<ul id="supCardList">' + names.slice(0, 4).map(function (n) { return '<li><button type="button" data-supacct="' + esc(n) + '" dir="auto">' + esc(n) + '</button><b>' + numSpan(fmt(pb.by[n], 2)) + '</b><button type="button" class="dc-btn" data-supacct="' + esc(n) + '">دفعت لهم +</button></li>'; }).join('') + '</ul>' : '');
   }
   function showSupplier(n) { state.view = 'ships'; state.filter = 'all'; state.q = n; var q = $('#q'); if (q) q.value = n; render(); var l = $('#list'); if (l) l.scrollIntoView({ block: 'start' }); }
   $('#moneyCard').addEventListener('click', function (e) { var a = e.target.closest('[data-supacct]'); if (a) { openSupAcct(a.getAttribute('data-supacct')); return; } var b = e.target.closest('[data-supshow]'); if (b) showSupplier(b.getAttribute('data-supshow')); });
 
-  /* build 105: pay a supplier on account (any amount, any date). The payment is spread over that supplier's unpaid
+  /* build 105 (106: paid in the base currency with a rate): pay a supplier on account (any amount, any date). The payment is spread over that supplier's unpaid
      shipments, oldest first, as ordinary supplier payments sharing one group id, so every balance, the shipment
      detail and the reports keep working. The statement lists purchases and payments by date with a running balance. */
   /* sup-acct:start */
@@ -4738,18 +4738,20 @@ service cloud.firestore {
       ev.push({ date: r.date || '', kind: 'buy', label: r.label, amt: supConv(r.due, r.cur, cur, rates) });
       (r.pays || []).forEach(function (p) {
         var v = supConv(+p.amt || 0, r.cur, cur, rates);
-        if (p.grp) { var g = grp[p.grp] || (grp[p.grp] = { date: p.date || '', kind: 'pay', label: p.note || '', amt: 0, grp: p.grp }); g.amt += v; if ((p.date || '') < g.date) g.date = p.date; }
-        else ev.push({ date: p.date || '', kind: 'pay', label: p.note || '', amt: v });
+        if (p.grp) { var g = grp[p.grp] || (grp[p.grp] = { date: p.date || '', kind: 'pay', label: p.note || '', amt: 0, grp: p.grp, paid: 0, pcur: p.pcur || '', fx: p.fx || 0 }); g.amt += v; g.paid += +p.paid || 0; if ((p.date || '') < g.date) g.date = p.date; }
+        else ev.push({ date: p.date || '', kind: 'pay', label: p.note || '', amt: v, paid: +p.paid || 0, pcur: p.pcur || '', fx: p.fx || 0 });
       });
     });
     Object.keys(grp).forEach(function (k) { ev.push(grp[k]); });
     ev.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.kind === 'buy' ? -1 : 1); });
     var bal = 0;
-    ev.forEach(function (e) { e.amt = Math.round(e.amt * 100) / 100; bal = Math.round((bal + (e.kind === 'buy' ? e.amt : -e.amt)) * 100) / 100; e.bal = bal; });
+    ev.forEach(function (e) { e.amt = Math.round(e.amt * 100) / 100; if (e.paid) e.paid = Math.round(e.paid * 100) / 100; bal = Math.round((bal + (e.kind === 'buy' ? e.amt : -e.amt)) * 100) / 100; e.bal = bal; });
     return ev;
   }
   /* sup-acct:end */
   var supAcctName = '', supDelTimer = null;
+  function supPaidTxt(e, cur) { return e.pcur && e.pcur !== cur && e.paid ? 'دفعت ' + fmt(e.paid, 2) + ' ' + e.pcur + ' · السعر ' + fmt(e.fx, 4) : ''; }
+  function supFxDef(cur) { var r = state.settings.rates, b = state.settings.base; return Math.round((r[b] || 1) / (r[cur] || 1) * 10000) / 10000; }
   function supName(r) { return String(r.supplier || '').trim() || 'بدون مورّد'; }
   function supRecs(n) { return sales().filter(function (r) { return supStats(r).live && supName(r) === n; }); }
   function supCurOf(list) { return list.length && list.every(function (r) { return r.buyCur === list[0].buyCur; }) ? list[0].buyCur : state.settings.base; }
@@ -4759,17 +4761,19 @@ service cloud.firestore {
   }
   function openSupAcct(n) { supAcctName = n; renderSupAcct(); openSheet('#sheetSupAcct'); }
   function renderSupAcct() {
-    var n = supAcctName, L = supLedgerFor(n), cur = L.cur, bal = L.rows.length ? L.rows[L.rows.length - 1].bal : 0;
+    var n = supAcctName, L = supLedgerFor(n), cur = L.cur, b = state.settings.base, bal = L.rows.length ? L.rows[L.rows.length - 1].bal : 0;
     $('#supAcctBody').innerHTML = '<section class="pay fin"><div class="pay-h"><b dir="auto">' + esc(n) + '</b><span class="pill ' + (bal > 0.005 ? 'warn' : 'good') + '">' + (bal > 0.005 ? 'عليّ' : 'مدفوع') + '</span></div>' +
       '<dl class="dl"><div class="total"><dt>المتبقي عليّ</dt><dd><b class="' + (bal > 0.005 ? 'bad' : 'good') + '">' + numSpan(money(bal, cur)) + '</b></dd></div></dl></section>' +
-      (bal > 0.005 ? '<div class="pay-form"><div class="pay-grid"><div class="field"><label for="saAmt">دفعت لهم (' + esc(cur) + ')</label><input id="saAmt" type="number" inputmode="decimal" min="0" step="0.01" dir="ltr"></div>' +
+      (bal > 0.005 && cur !== b ? '<p class="note">تقريباً ' + numSpan(money(bal * supFxDef(cur), b)) + '</p>' : '') +
+      (bal > 0.005 ? '<div class="pay-form"><div class="pay-grid"><div class="field"><label for="saAmt">دفعت لهم (' + esc(b) + ')</label><input id="saAmt" type="number" inputmode="decimal" min="0" step="0.01" dir="ltr"></div>' +
         '<div class="field"><label for="saDate">التاريخ</label><input id="saDate" type="date" value="' + todayStr() + '"></div></div>' +
+        (cur !== b ? '<div class="field"><label for="saFx">سعر 1 ' + esc(cur) + ' بالـ ' + esc(b) + '</label><input id="saFx" type="number" inputmode="decimal" min="0" step="0.0001" dir="ltr" value="' + supFxDef(cur) + '"></div><p class="note" id="saConv"></p>' : '') +
         '<div class="field"><label for="saNote">ملاحظة (اختياري)</label><input id="saNote" type="text" dir="auto" maxlength="80" placeholder="مثلاً: تحويل بنكي"></div>' +
         '<div class="pay-btns"><button class="btn primary" type="button" id="saAdd">سجّل الدفعة</button><button class="btn" type="button" id="saAll">دفعت كامل المتبقي</button></div>' +
         '<p class="note">تنزل الدفعة من أقدم شحنة غير مدفوعة ثم التي بعدها.</p></div>' : '') +
-      '<section class="pay fin"><div class="pay-h"><b>كشف الحساب</b><button class="btn" type="button" id="saShare">إرسال عبر واتساب</button></div>' +
+      '<section class="pay fin"><div class="pay-h"><b>كشف الحساب</b><button class="btn" type="button" id="saShare">إرسال عبر واتساب</button></div><button class="btn" type="button" id="saShips">عرض شحنات المورّد</button>' +
       (L.rows.length ? '<table class="ppt-t"><thead><tr><th>التاريخ</th><th>البيان</th><th>عليّ</th><th>دفعت</th><th>الرصيد</th></tr></thead><tbody>' + L.rows.map(function (e) {
-        return '<tr><td>' + esc(dateLabel(e.date)) + '</td><td dir="auto">' + (e.kind === 'buy' ? 'شراء · ' + esc(e.label) : 'دفعة' + (e.label ? ' · ' + esc(e.label) : '')) +
+        return '<tr><td>' + esc(dateLabel(e.date)) + '</td><td dir="auto">' + (e.kind === 'buy' ? 'شراء · ' + esc(e.label) : 'دفعة' + (e.label ? ' · ' + esc(e.label) : '') + (supPaidTxt(e, cur) ? '<small style="display:block">' + numSpan(esc(supPaidTxt(e, cur))) + '</small>' : '')) +
           (e.grp ? ' <button type="button" class="pay-del" data-sagdel="' + esc(e.grp) + '">حذف</button>' : '') + '</td><td>' + (e.kind === 'buy' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + (e.kind === 'pay' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + numSpan(fmt(e.bal, 2)) + '</td></tr>';
       }).join('') + '</tbody></table><p class="note">المبالغ بـ ' + esc(cur) + '.</p>' : '<p class="note">لا توجد مشتريات مسجّلة ديناً لهذا المورّد.</p>') + '</section>';
   }
@@ -4777,11 +4781,17 @@ service cloud.firestore {
     var n = supAcctName, list = supRecs(n), cur = supCurOf(list), open = [];
     list.forEach(function (r) { var ss = supStats(r); if (ss.bal > 0.005) open.push({ id: r.id, date: r.date, cur: r.buyCur, bal: ss.bal }); });
     var total = round2(open.reduce(function (t, o) { return t + supConv(o.bal, o.cur, cur, state.settings.rates); }, 0));
-    var v = all ? total : round2(num($('#saAmt').value));
+    var b = state.settings.base, fx = cur === b ? 1 : num(($('#saFx') || {}).value);
+    if (!(fx > 0)) { toast('اكتب سعر التحويل'); return; }
+    var paid = all ? round2(total * fx) : round2(num($('#saAmt').value)), v = all ? total : round2(paid / fx);
     if (!(v > 0)) { toast('اكتب المبلغ اللي دفعته'); return; }
-    if (v > total + 0.005) { toast('المبلغ أكبر من المتبقي (' + fmt(total, 2) + ' ' + cur + ')'); return; }
+    if (v > total + 0.005) { toast('المبلغ أكبر من المتبقي (' + fmt(total, 2) + ' ' + cur + (cur !== b ? ' = ' + fmt(total * fx, 2) + ' ' + b : '') + ')'); return; }
     var sp = supSpread(open, v, cur, state.settings.rates), grp = uid(), date = $('#saDate').value || todayStr(), note = String($('#saNote').value || '').trim();
-    var recs = sp.pays.map(function (p) { var n2 = clone(find(p.id)); n2.supPays = supList(n2).concat([{ id: uid(), grp: grp, date: date, amt: p.amt, note: note }]); return n2; });
+    var recs = sp.pays.map(function (p) {
+      var n2 = clone(find(p.id)), e2 = { id: uid(), grp: grp, date: date, amt: p.amt, note: note };
+      if (cur !== b) { e2.paid = round2(supConv(p.amt, n2.buyCur, cur, state.settings.rates) * fx); e2.pcur = b; e2.fx = fx; }
+      n2.supPays = supList(n2).concat([e2]); return n2;
+    });
     try { await putMany(recs); toast('تم تسجيل الدفعة للمورّد'); } catch (e) { toast('تعذّر الحفظ، حاول مرة أخرى'); }
     renderSupAcct();
   }
@@ -4794,13 +4804,18 @@ service cloud.firestore {
   }
   function supAcctText() {
     var n = supAcctName, L = supLedgerFor(n), co = state.settings.company || {}, out = [co.nameAr || co.name || '', 'كشف حساب مورّد', 'المورّد: ' + n, 'التاريخ: ' + dateLabel(todayStr(), true), ''];
-    L.rows.forEach(function (e) { out.push('• ' + dateLabel(e.date, true) + ' · ' + (e.kind === 'buy' ? 'شراء ' + e.label + ' · ' + fmt(e.amt, 2) : 'دفعة ' + fmt(e.amt, 2) + (e.label ? ' · ' + e.label : '')) + ' · الرصيد ' + fmt(e.bal, 2) + ' ' + L.cur); });
+    L.rows.forEach(function (e) { out.push('• ' + dateLabel(e.date, true) + ' · ' + (e.kind === 'buy' ? 'شراء ' + e.label + ' · ' + fmt(e.amt, 2) : 'دفعة ' + fmt(e.amt, 2) + (supPaidTxt(e, L.cur) ? ' (' + supPaidTxt(e, L.cur) + ')' : '') + (e.label ? ' · ' + e.label : '')) + ' · الرصيد ' + fmt(e.bal, 2) + ' ' + L.cur); });
     out.push(''); out.push('المتبقي: ' + fmt(L.rows.length ? L.rows[L.rows.length - 1].bal : 0, 2) + ' ' + L.cur);
     return out.join('\n');
   }
   $('#supAcctClose').addEventListener('click', function () { closeSheet('#sheetSupAcct'); });
+  $('#supAcctBody').addEventListener('input', function () {
+    var c = $('#saConv'); if (!c) return; var L = supLedgerFor(supAcctName), a = num($('#saAmt').value), fx = num($('#saFx').value);
+    c.textContent = a > 0 && fx > 0 ? '= ' + fmt(a / fx, 2) + ' ' + L.cur + ' تنزل من الرصيد' : '';
+  });
   $('#supAcctBody').addEventListener('click', function (e) {
     var t = e.target;
+    if (t.closest('#saShips')) { closeSheet('#sheetSupAcct'); showSupplier(supAcctName); return; }
     if (t.closest('#saAdd')) { addSupAcctPay(false); return; }
     if (t.closest('#saAll')) { addSupAcctPay(true); return; }
     if (t.closest('#saShare')) { var cu = (state.customers || []).filter(function (x) { return x.name === supAcctName; })[0], ph = cu && cu.phone ? String(cu.phone).replace(/[^\d]/g, '') : ''; window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(supAcctText()), '_blank'); return; }
