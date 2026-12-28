@@ -3459,7 +3459,7 @@ service cloud.firestore {
     $('#fdName').textContent = o.filename;
     var canShare = false;
     try { canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { canShare = false; }
-    $('#fdShare').hidden = !canShare;
+    $('#fdShare').hidden = !canShare && !window.TPAndroid;
     $('#fileDlg').hidden = false;
     return { status: 'saved' };
   }
@@ -7879,15 +7879,25 @@ service cloud.firestore {
   });
   $('#fdClose').addEventListener('click', function () { $('#fileDlg').hidden = true; });
   $('#fileDlg').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+  /* build 107: inside the Android test app (its own WebView) files go to the phone through the app, because a WebView can't download blob: links */
+  function nativeFile(view) {
+    if (!fileObj) return;
+    var rd = new FileReader();
+    rd.onload = function () { try { window.TPAndroid.shareFile(String(rd.result).split(',')[1] || '', fileObj.blob.type || mimeOf(fileObj.name), fileObj.name, !!view); $('#fileDlg').hidden = true; } catch (e) { toast('تعذّرت المشاركة'); } };
+    rd.readAsDataURL(fileObj.blob);
+  }
   $('#fdShare').addEventListener('click', function () {
+    if (window.TPAndroid) { nativeFile(false); return; }
     if (!fileObj || !fileObj.file) return;
     navigator.share({ files: [fileObj.file], title: fileObj.name }).then(function () { $('#fileDlg').hidden = true; }).catch(function (e) { if (!e || e.name !== 'AbortError') toast('تعذّرت المشاركة، استخدم فتح الملف'); });
   });
   $('#fdOpen').addEventListener('click', function () {
+    if (window.TPAndroid) { nativeFile(true); return; }
     if (!fileObj) return;
     var a = document.createElement('a'); a.href = fileObj.url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
   });
   $('#fdDown').addEventListener('click', function () {
+    if (window.TPAndroid) { nativeFile(false); return; }
     if (!fileObj) return;
     var a = document.createElement('a'); a.href = fileObj.url; a.download = fileObj.name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1000);
   });

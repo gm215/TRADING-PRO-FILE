@@ -22,7 +22,7 @@ on:
         required: true
         default: "1.0.0"
       kind:
-        description: "play = signed bundle for Google Play; test = APK to install by hand (no key needed)"
+        description: "play = signed bundle for Google Play; test = APK to install by hand (no key needed), shows the site in its own WebView"
         required: true
         default: play
         type: choice
@@ -69,6 +69,15 @@ jobs:
         with:
           name: trading-pro-file-test-${{ inputs.version_name }}-${{ inputs.version_code }}
           path: trading-pro-file-test.apk
+
+      # a copy on the 'apk' branch, for tools that can't download run artifacts
+      - name: Push the test APK to the apk branch
+        if: inputs.kind == 'test'
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk" && cp trading-pro-file-test.apk "$RUNNER_TEMP/apk/trading-pro-file-test-${{ inputs.version_name }}.apk"
+          cd "$RUNNER_TEMP/apk" && git init -q -b apk && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Test APK ${{ inputs.version_name }} (${{ inputs.version_code }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
 
       - name: Build the bundle
         if: inputs.kind == 'play'
