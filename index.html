@@ -1260,7 +1260,7 @@ service cloud.firestore {
         <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         <p class="note" id="storeNote"></p>
         <div class="icochk"><img id="icoImg" alt="" width="52" height="52"><div><b>أيقونة الشاشة الرئيسية</b><span id="icoTxt">جارٍ الفحص…</span></div></div>
-        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-28 · build 106</p>
+        <p class="note" dir="ltr" style="text-align:center">App version 2026-12-28 · build 107</p>
       </section>
     </div>
   </div>
@@ -4738,8 +4738,8 @@ service cloud.firestore {
       ev.push({ date: r.date || '', kind: 'buy', label: r.label, amt: supConv(r.due, r.cur, cur, rates) });
       (r.pays || []).forEach(function (p) {
         var v = supConv(+p.amt || 0, r.cur, cur, rates);
-        if (p.grp) { var g = grp[p.grp] || (grp[p.grp] = { date: p.date || '', kind: 'pay', label: p.note || '', amt: 0, grp: p.grp, paid: 0, pcur: p.pcur || '', fx: p.fx || 0 }); g.amt += v; g.paid += +p.paid || 0; if ((p.date || '') < g.date) g.date = p.date; }
-        else ev.push({ date: p.date || '', kind: 'pay', label: p.note || '', amt: v, paid: +p.paid || 0, pcur: p.pcur || '', fx: p.fx || 0 });
+        if (p.grp) { var g = grp[p.grp] || (grp[p.grp] = { date: p.date || '', kind: 'pay', label: p.note || '', amt: 0, grp: p.grp, paid: 0, pcur: p.pcur || '', fx: p.fx || 0, method: p.method || '', ref: p.ref || '', parts: [] }); g.amt += v; g.parts.push({ label: r.label, date: r.date || '', amt: v }); g.paid += +p.paid || 0; if ((p.date || '') < g.date) g.date = p.date; }
+        else ev.push({ date: p.date || '', kind: 'pay', label: p.note || '', amt: v, paid: +p.paid || 0, pcur: p.pcur || '', fx: p.fx || 0, method: p.method || '', ref: p.ref || '', parts: [{ label: r.label, date: r.date || '', amt: v }] });
       });
     });
     Object.keys(grp).forEach(function (k) { ev.push(grp[k]); });
@@ -4768,13 +4768,15 @@ service cloud.firestore {
       (bal > 0.005 ? '<div class="pay-form"><div class="pay-grid"><div class="field"><label for="saAmt">دفعت لهم (' + esc(b) + ')</label><input id="saAmt" type="number" inputmode="decimal" min="0" step="0.01" dir="ltr"></div>' +
         '<div class="field"><label for="saDate">التاريخ</label><input id="saDate" type="date" value="' + todayStr() + '"></div></div>' +
         (cur !== b ? '<div class="field"><label for="saFx">سعر 1 ' + esc(cur) + ' بالـ ' + esc(b) + '</label><input id="saFx" type="number" inputmode="decimal" min="0" step="0.0001" dir="ltr" value="' + supFxDef(cur) + '"></div><p class="note" id="saConv"></p>' : '') +
-        '<div class="field"><label for="saNote">ملاحظة (اختياري)</label><input id="saNote" type="text" dir="auto" maxlength="80" placeholder="مثلاً: تحويل بنكي"></div>' +
+        '<div class="pay-grid"><div class="field"><label for="saMethod">طريقة الدفع</label><select id="saMethod"><option value="bank">تحويل بنكي</option><option value="cash">نقداً</option><option value="cheque">شيك</option></select></div>' +
+        '<div class="field"><label for="saRef">رقم المرجع (اختياري)</label><input id="saRef" type="text" dir="ltr" maxlength="40" placeholder="رقم التحويل أو الشيك"></div></div>' +
+        '<div class="field"><label for="saNote">ملاحظة (اختياري)</label><input id="saNote" type="text" dir="auto" maxlength="80"></div>' +
         '<div class="pay-btns"><button class="btn primary" type="button" id="saAdd">سجّل الدفعة</button><button class="btn" type="button" id="saAll">دفعت كامل المتبقي</button></div>' +
         '<p class="note">تنزل الدفعة من أقدم شحنة غير مدفوعة ثم التي بعدها.</p></div>' : '') +
-      '<section class="pay fin"><div class="pay-h"><b>كشف الحساب</b><button class="btn" type="button" id="saShare">إرسال عبر واتساب</button></div><button class="btn" type="button" id="saShips">عرض شحنات المورّد</button>' +
-      (L.rows.length ? '<table class="ppt-t"><thead><tr><th>التاريخ</th><th>البيان</th><th>عليّ</th><th>دفعت</th><th>الرصيد</th></tr></thead><tbody>' + L.rows.map(function (e) {
+      '<section class="pay fin"><div class="pay-h"><b>كشف الحساب</b><button class="btn" type="button" id="saShare">إرسال عبر واتساب</button></div><div class="pay-btns"><button class="btn primary" type="button" id="saAllPdf">كل الدفعات PDF</button><button class="btn" type="button" id="saShips">عرض شحنات المورّد</button></div>' +
+      (L.rows.length ? '<table class="ppt-t"><thead><tr><th>التاريخ</th><th>البيان</th><th>عليّ</th><th>دفعت</th><th>الرصيد</th></tr></thead><tbody>' + L.rows.map(function (e, i) {
         return '<tr><td>' + esc(dateLabel(e.date)) + '</td><td dir="auto">' + (e.kind === 'buy' ? 'شراء · ' + esc(e.label) : 'دفعة' + (e.label ? ' · ' + esc(e.label) : '') + (supPaidTxt(e, cur) ? '<small style="display:block">' + numSpan(esc(supPaidTxt(e, cur))) + '</small>' : '')) +
-          (e.grp ? ' <button type="button" class="pay-del" data-sagdel="' + esc(e.grp) + '">حذف</button>' : '') + '</td><td>' + (e.kind === 'buy' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + (e.kind === 'pay' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + numSpan(fmt(e.bal, 2)) + '</td></tr>';
+          (e.kind === 'pay' ? ' <button type="button" class="pay-del" style="color:var(--steel)" data-sapdf="' + i + '">سند PDF</button>' : '') + (e.grp ? ' <button type="button" class="pay-del" data-sagdel="' + esc(e.grp) + '">حذف</button>' : '') + '</td><td>' + (e.kind === 'buy' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + (e.kind === 'pay' ? numSpan(fmt(e.amt, 2)) : '') + '</td><td>' + numSpan(fmt(e.bal, 2)) + '</td></tr>';
       }).join('') + '</tbody></table><p class="note">المبالغ بـ ' + esc(cur) + '.</p>' : '<p class="note">لا توجد مشتريات مسجّلة ديناً لهذا المورّد.</p>') + '</section>';
   }
   async function addSupAcctPay(all) {
@@ -4788,7 +4790,7 @@ service cloud.firestore {
     if (v > total + 0.005) { toast('المبلغ أكبر من المتبقي (' + fmt(total, 2) + ' ' + cur + (cur !== b ? ' = ' + fmt(total * fx, 2) + ' ' + b : '') + ')'); return; }
     var sp = supSpread(open, v, cur, state.settings.rates), grp = uid(), date = $('#saDate').value || todayStr(), note = String($('#saNote').value || '').trim();
     var recs = sp.pays.map(function (p) {
-      var n2 = clone(find(p.id)), e2 = { id: uid(), grp: grp, date: date, amt: p.amt, note: note };
+      var n2 = clone(find(p.id)), e2 = { id: uid(), grp: grp, date: date, amt: p.amt, note: note, method: ($('#saMethod') || {}).value || 'bank', ref: String(($('#saRef') || {}).value || '').trim() };
       if (cur !== b) { e2.paid = round2(supConv(p.amt, n2.buyCur, cur, state.settings.rates) * fx); e2.pcur = b; e2.fx = fx; }
       n2.supPays = supList(n2).concat([e2]); return n2;
     });
@@ -4808,6 +4810,78 @@ service cloud.firestore {
     out.push(''); out.push('المتبقي: ' + fmt(L.rows.length ? L.rows[L.rows.length - 1].bal : 0, 2) + ' ' + L.cur);
     return out.join('\n');
   }
+  /* build 107: printed payment voucher for one payment, and one PDF with every purchase and payment of the supplier */
+  var PV_METHOD = { bank: ['تحويل بنكي', 'Bank transfer'], cash: ['نقداً', 'Cash'], cheque: ['شيك', 'Cheque'] };
+  function pvNo(e) { return 'PV-' + String(e.date || '').replace(/-/g, '') + '-' + String(e.grp || 'x').slice(-4).toUpperCase(); }
+  function pvHead(co, titleAr, titleEn) {
+    var logo = co.logo || defLogo();
+    return '<div style="background:linear-gradient(135deg,#0f2a4a,#1b3f6b 60%,#2b5a8f);color:#fff;padding:30px 36px;display:flex;align-items:center;gap:22px;border-bottom:6px solid #eb7321">' +
+      (logo ? '<div style="background:#fff;border-radius:14px;padding:10px;width:150px;height:92px;display:flex;align-items:center;justify-content:center;flex:none"><img src="' + logo + '" style="max-width:130px;max-height:72px"></div>' : '') +
+      '<div style="flex:1;line-height:1.5"><div style="font-size:21px;font-weight:700;letter-spacing:.02em">' + esc(co.name || '') + '</div>' + (co.nameAr ? '<div style="font-size:17px;font-weight:600" dir="rtl">' + esc(co.nameAr) + '</div>' : '') +
+      '<div style="font-size:12px;opacity:.9">' + [co.addr, co.phone, co.email, co.trn ? 'TRN ' + co.trn : ''].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
+      '<div style="text-align:end;flex:none"><div style="font-size:24px;font-weight:700" dir="rtl">' + titleAr + '</div><div style="font-size:13px;letter-spacing:.18em;color:#f7c79f">' + titleEn + '</div></div></div>';
+  }
+  function pvBox(label, en, val, big) {
+    return '<div style="flex:1;border:1px solid #d9e1ec;border-radius:12px;padding:12px 14px;background:' + (big ? 'linear-gradient(180deg,#fff7f0,#fdebdc)' : '#f6f8fb') + '"><div style="font-size:12px;color:#4b5563" dir="rtl">' + label + ' <span style="color:#8a94a6">' + en + '</span></div><div dir="ltr" style="font-size:' + (big ? 24 : 17) + 'px;font-weight:700;color:' + (big ? '#c2561b' : '#0f2a4a') + ';margin-top:4px;text-align:end">' + val + '</div></div>';
+  }
+  function pvFoot(co) {
+    return '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:26px 36px 0">' +
+      '<div style="flex:1;text-align:center"><div style="border-top:1px solid #9fadc1;padding-top:6px;font-size:12px;color:#4b5563">المستلم · Received by</div></div>' +
+      '<div style="flex:1;text-align:center">' + (co.stamp ? '<img src="' + co.stamp + '" style="width:190px;height:auto;display:block;margin:0 auto 4px">' : '<div style="height:70px"></div>') + '<div style="border-top:1px solid #9fadc1;padding-top:6px;font-size:12px;color:#4b5563">التوقيع والختم · Signature &amp; stamp</div></div></div>' +
+      '<div style="margin:24px 36px 0;padding:12px 0 28px;border-top:3px solid #eb7321;font-size:11px;color:#6b7280;text-align:center">' + esc(co.name || '') + ' · ' + esc(dateLabel(todayStr(), true)) + '</div>';
+  }
+  async function pdfFromHtml(html, filename, title) {
+    await ensureLibs(); toast('جارٍ تجهيز الملف…');
+    var holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;color-scheme:only light;font-family:var(--font-body)';
+    holder.innerHTML = html; document.body.appendChild(holder);
+    try {
+      var canvas = await window.html2canvas(holder, { scale: 2, backgroundColor: '#ffffff', logging: false });
+      var J = window.jspdf && window.jspdf.jsPDF; if (!J) throw new Error('lib');
+      var pdf = new J({ unit: 'mm', format: 'a4', orientation: 'portrait' }), w = 210, pageH = 297, h = canvas.height * w / canvas.width, data = canvas.toDataURL('image/jpeg', 0.92), y = 0, left = h - pageH;
+      pdf.addImage(data, 'JPEG', 0, y, w, h);
+      while (left > 1) { y -= pageH; pdf.addPage(); pdf.addImage(data, 'JPEG', 0, y, w, h); left -= pageH; }
+      pdf.setProperties({ title: title });
+      await saveFile({ filename: filename, data: pdf.output('blob') });
+    } catch (e) { toast('تعذّر إنشاء الملف (' + String((e && (e.message || e.name)) || e).slice(0, 60) + ')'); }
+    finally { holder.remove(); }
+  }
+  function supVoucherPdf(i) {
+    var n = supAcctName, L = supLedgerFor(n), e = L.rows[i]; if (!e || e.kind !== 'pay') return;
+    var co = state.settings.company || {}, cur = L.cur, before = round2(e.bal + e.amt), m = PV_METHOD[e.method] || null, no = pvNo(e);
+    var paidTxt = e.pcur && e.pcur !== cur && e.paid ? fmt(e.paid, 2) + ' ' + e.pcur : fmt(e.amt, 2) + ' ' + cur;
+    var row = function (a, en, v) { return '<tr><td style="padding:9px 12px;border-bottom:1px solid #e5eaf1;color:#4b5563;width:42%" dir="rtl">' + a + ' <span style="color:#8a94a6">' + en + '</span></td><td style="padding:9px 12px;border-bottom:1px solid #e5eaf1;font-weight:600" dir="auto">' + v + '</td></tr>'; };
+    var html = pvHead(co, 'سند صرف', 'PAYMENT VOUCHER') +
+      '<div style="padding:24px 36px 0;display:flex;gap:12px">' + pvBox('رقم السند', 'No.', esc(no)) + pvBox('التاريخ', 'Date', esc(dateLabel(e.date, true))) + pvBox('طريقة الدفع', 'Method', m ? m[0] + ' · ' + m[1] : '—') + '</div>' +
+      '<div style="padding:18px 36px 0"><div style="font-size:13px;color:#4b5563" dir="rtl">مدفوع إلى <span style="color:#8a94a6">Paid to</span></div><div style="font-size:22px;font-weight:700;color:#0f2a4a" dir="auto">' + esc(n) + '</div></div>' +
+      '<div style="padding:16px 36px 0;display:flex;gap:12px">' + pvBox('المبلغ المدفوع', 'Amount paid', esc(paidTxt), true) + (e.pcur && e.pcur !== cur ? pvBox('سعر التحويل', 'Rate', '1 ' + esc(cur) + ' = ' + fmt(e.fx, 4) + ' ' + esc(e.pcur)) : '') + pvBox('ينزل من الحساب', 'Deducted', fmt(e.amt, 2) + ' ' + esc(cur)) + '</div>' +
+      '<div style="padding:8px 36px 0;font-size:12px;color:#4b5563">' + esc(amountWords(e.pcur && e.pcur !== cur && e.paid ? e.paid : e.amt, e.pcur && e.pcur !== cur ? e.pcur : cur)) + '</div>' +
+      '<div style="padding:18px 36px 0"><table style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e5eaf1;border-radius:10px">' +
+      row('الرصيد قبل الدفعة', 'Balance before', fmt(before, 2) + ' ' + esc(cur)) + row('الرصيد بعد الدفعة', 'Balance after', '<span style="color:' + (e.bal > 0.005 ? '#B3261E' : '#16794F') + '">' + fmt(e.bal, 2) + ' ' + esc(cur) + '</span>') +
+      (e.ref ? row('رقم المرجع', 'Reference', esc(e.ref)) : '') + (e.label ? row('ملاحظة', 'Note', esc(e.label)) : '') + '</table></div>' +
+      ((e.parts || []).length ? '<div style="padding:18px 36px 0"><div style="font-size:13px;font-weight:700;color:#0f2a4a;margin-bottom:6px" dir="rtl">الشحنات المسددة بهذه الدفعة <span style="color:#8a94a6;font-weight:500">Shipments covered</span></div><table style="width:100%;border-collapse:collapse;font-size:13px">' +
+        '<tr style="background:#1b3f6b;color:#fff"><th style="padding:8px;text-align:start">Date</th><th style="padding:8px;text-align:start">Items</th><th style="padding:8px;text-align:end">' + esc(cur) + '</th></tr>' +
+        e.parts.map(function (x, k) { return '<tr style="background:' + (k % 2 ? '#f6f8fb' : '#fff') + '"><td style="padding:8px">' + esc(dateLabel(x.date, true)) + '</td><td style="padding:8px" dir="auto">' + esc(x.label) + '</td><td style="padding:8px;text-align:end" dir="ltr">' + fmt(x.amt, 2) + '</td></tr>'; }).join('') + '</table></div>' : '') +
+      pvFoot(co);
+    pdfFromHtml(html, no + '.pdf', 'Payment voucher ' + no);
+  }
+  function supStatementPdf() {
+    var n = supAcctName, L = supLedgerFor(n), cur = L.cur, co = state.settings.company || {}, tb = 0, tp = 0, tpa = 0, pc = '';
+    L.rows.forEach(function (e) { if (e.kind === 'buy') tb += e.amt; else { tp += e.amt; if (e.pcur && e.pcur !== cur) { tpa += e.paid; pc = e.pcur; } } });
+    var bal = L.rows.length ? L.rows[L.rows.length - 1].bal : 0, th = 'padding:8px 6px;text-align:start;font-weight:600;font-size:12px';
+    var html = pvHead(co, 'كشف حساب مورّد', 'SUPPLIER STATEMENT') +
+      '<div style="padding:22px 36px 0;display:flex;justify-content:space-between;align-items:flex-end"><div><div style="font-size:13px;color:#4b5563" dir="rtl">المورّد <span style="color:#8a94a6">Supplier</span></div><div style="font-size:22px;font-weight:700;color:#0f2a4a" dir="auto">' + esc(n) + '</div></div><div style="font-size:13px;color:#4b5563">' + esc(dateLabel(todayStr(), true)) + '</div></div>' +
+      '<div style="padding:14px 36px 0;display:flex;gap:12px">' + pvBox('مجموع المشتريات', 'Purchases', fmt(tb, 2) + ' ' + esc(cur)) + pvBox('مجموع الدفعات', 'Paid', fmt(tp, 2) + ' ' + esc(cur) + (pc ? '<div style="font-size:13px;color:#4b5563">' + fmt(tpa, 2) + ' ' + esc(pc) + '</div>' : '')) + pvBox('الرصيد المتبقي', 'Balance', fmt(bal, 2) + ' ' + esc(cur), true) + '</div>' +
+      '<div style="padding:18px 36px 0"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#1b3f6b;color:#fff"><th style="' + th + '">Date</th><th style="' + th + '">Description</th><th style="' + th + '">Method / Ref.</th><th style="' + th + ';text-align:end">Purchase ' + esc(cur) + '</th><th style="' + th + ';text-align:end">Paid ' + esc(pc || cur) + '</th><th style="' + th + ';text-align:end">Rate</th><th style="' + th + ';text-align:end">Paid ' + esc(cur) + '</th><th style="' + th + ';text-align:end">Balance ' + esc(cur) + '</th></tr>' +
+      L.rows.map(function (e, k) {
+        var m = PV_METHOD[e.method], td = 'padding:7px 6px;border-bottom:1px solid #e5eaf1', tdn = td + ';text-align:end;white-space:nowrap" dir="ltr';
+        return '<tr style="background:' + (e.kind === 'pay' ? '#fff7f0' : k % 2 ? '#f6f8fb' : '#fff') + '"><td style="' + td + ';white-space:nowrap">' + esc(dateLabel(e.date, true)) + '</td><td style="' + td + '" dir="auto">' + (e.kind === 'buy' ? 'شراء · ' + esc(e.label) : 'دفعة' + (e.grp ? ' ' + esc(pvNo(e)) : '') + (e.label ? ' · ' + esc(e.label) : '')) + '</td>' +
+          '<td style="' + td + '">' + (e.kind === 'pay' ? (m ? m[1] : '') + (e.ref ? ' · ' + esc(e.ref) : '') : '') + '</td>' +
+          '<td style="' + tdn + '">' + (e.kind === 'buy' ? fmt(e.amt, 2) : '') + '</td><td style="' + tdn + '">' + (e.kind === 'pay' ? fmt(e.pcur && e.pcur !== cur && e.paid ? e.paid : e.amt, 2) : '') + '</td><td style="' + tdn + '">' + (e.kind === 'pay' && e.fx ? fmt(e.fx, 4) : '') + '</td>' +
+          '<td style="' + tdn + '">' + (e.kind === 'pay' ? fmt(e.amt, 2) : '') + '</td><td style="' + tdn + ';font-weight:700">' + fmt(e.bal, 2) + '</td></tr>';
+      }).join('') + '</table></div>' + pvFoot(co);
+    pdfFromHtml(html, 'Supplier-Statement-' + String(n).replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40) + '-' + todayStr() + '.pdf', 'Supplier statement ' + n);
+  }
   $('#supAcctClose').addEventListener('click', function () { closeSheet('#sheetSupAcct'); });
   $('#supAcctBody').addEventListener('input', function () {
     var c = $('#saConv'); if (!c) return; var L = supLedgerFor(supAcctName), a = num($('#saAmt').value), fx = num($('#saFx').value);
@@ -4815,6 +4889,8 @@ service cloud.firestore {
   });
   $('#supAcctBody').addEventListener('click', function (e) {
     var t = e.target;
+    if (t.closest('#saAllPdf')) { supStatementPdf(); return; }
+    var vp = t.closest('[data-sapdf]'); if (vp) { supVoucherPdf(+vp.getAttribute('data-sapdf')); return; }
     if (t.closest('#saShips')) { closeSheet('#sheetSupAcct'); showSupplier(supAcctName); return; }
     if (t.closest('#saAdd')) { addSupAcctPay(false); return; }
     if (t.closest('#saAll')) { addSupAcctPay(true); return; }
